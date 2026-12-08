@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gradeAll, PILLARS, WEIGHTS, CUTS, BENCH, BENCH_DEFAULT, GRADE_VERSION } from './grade.mjs';
+import { periodReturns, divHistory, valuation, underlyingOf } from './insights.mjs';
 
 const SITE = 'https://everythingetfs.com';
 const GA = process.env.GA_ID || '';
@@ -14,6 +15,7 @@ try { GRADES = JSON.parse(fs.readFileSync('data/grades.json', 'utf8')); } catch 
 
 /* ---------------- helpers ---------------- */
 let simpleCls = '';
+const DISC = `<div class="dbar">Not financial advice. Data comes from public sources, may be delayed or inaccurate, and is for educational purposes only. Always check the issuer's website before investing.</div>`;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pct = (v, d = 1) => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(d) + '%';
 const cls = v => v == null ? '' : v >= 0 ? 'up' : 'dn';
@@ -33,6 +35,14 @@ function spark(a, w, h, col, fill) {
 const ISSUERS = [['iShares', 'iShares'], ['Vanguard', 'Vanguard'], ['Schwab', 'Schwab'], ['SPDR', 'State Street'], ['State Street', 'State Street'], ['Invesco', 'Invesco'], ['JPMorgan', 'JPMorgan'], ['J.P. Morgan', 'JPMorgan'], ['Global X', 'Global X'], ['VanEck', 'VanEck'], ['ProShares', 'ProShares'], ['Direxion', 'Direxion'], ['First Trust', 'First Trust'], ['FT ', 'First Trust'], ['FT Vest', 'First Trust'], ['WisdomTree', 'WisdomTree'], ['ARK', 'ARK Invest'], ['NEOS', 'NEOS'], ['Neos', 'NEOS'], ['Roundhill', 'Roundhill'], ['YieldMax', 'YieldMax'], ['Amplify', 'Amplify'], ['Defiance', 'Defiance'], ['GraniteShares', 'GraniteShares'], ['Simplify', 'Simplify'], ['Pacer', 'Pacer'], ['Franklin', 'Franklin Templeton'], ['Fidelity', 'Fidelity'], ['Dimensional', 'Dimensional'], ['Avantis', 'Avantis'], ['Goldman Sachs', 'Goldman Sachs'], ['Xtrackers', 'Xtrackers'], ['Capital Group', 'Capital Group'], ['T. Rowe Price', 'T. Rowe Price'], ['T. Rowe', 'T. Rowe Price'], ['Innovator', 'Innovator'], ['Leverage Shares', 'Leverage Shares'], ['Tradr', 'Tradr'], ['T-REX', 'REX Shares'], ['REX', 'REX Shares'], ['Northern Trust', 'Northern Trust'], ['FlexShares', 'Northern Trust'], ['PGIM', 'PGIM'], ['AllianzIM', 'Allianz'], ['Calamos', 'Calamos'], ['Harbor', 'Harbor'], ['MicroSectors', 'MicroSectors'], ['Nuveen', 'Nuveen'], ['KraneShares', 'KraneShares'], ['American Century', 'American Century'], ['Virtus', 'Virtus'], ['AB ', 'AllianceBernstein'], ['Columbia', 'Columbia'], ['VictoryShares', 'Victory Capital'], ['Hartford', 'Hartford'], ['BNY Mellon', 'BNY Mellon'], ['PIMCO', 'PIMCO'], ['TrueShares', 'TrueShares'], ['NYLI', 'New York Life'], ['ALPS', 'ALPS'], ['BondBloxx', 'BondBloxx'], ['Cambria', 'Cambria'], ['Janus', 'Janus Henderson'], ['John Hancock', 'John Hancock'], ['Aptus', 'Aptus'], ['Principal', 'Principal'], ['Corgi', 'Corgi'], ['Grayscale', 'Grayscale'], ['Bitwise', 'Bitwise'], ['Kurv', 'Kurv'], ['Tuttle', 'Tuttle Capital'], ['TappAlpha', 'TappAlpha'], ['Rex', 'REX Shares'], ['Strive', 'Strive'], ['Sprott', 'Sprott'], ['Range', 'Range'], ['Themes', 'Themes'], ['Matthews', 'Matthews'], ['Morgan Stanley', 'Morgan Stanley'], ['Eaton Vance', 'Eaton Vance'], ['Putnam', 'Putnam'], ['Thrivent', 'Thrivent'], ['Mairs', 'Mairs & Power'], ['Sterling', 'Sterling'], ['Distillate', 'Distillate'], ['Adaptive', 'Adaptive'], ['Vest', 'Vest'], ['Teucrium', 'Teucrium'], ['United States', 'USCF'], ['abrdn', 'abrdn'], ['Volatility Shares', 'Volatility Shares'], ['2x', 'Volatility Shares'], ['Intelligent', 'Intelligent'], ['Hashdex', 'Hashdex'], ['21Shares', '21Shares'], ['Canary', 'Canary'], ['Valkyrie', 'CoinShares'], ['CoinShares', 'CoinShares'], ['Franklin Templeton', 'Franklin Templeton'], ['Inspire', 'Inspire'], ['Global Beta', 'Global Beta'], ['Cboe', 'Cboe'], ['Alerian', 'Alerian'], ['Kingsbarn', 'Kingsbarn'], ['Rayliant', 'Rayliant'], ['Subversive', 'Subversive'], ['Unusual Whales', 'Unusual Whales'], ['Bancreek', 'Bancreek'], ['Liquid Strategies', 'Liquid Strategies'], ['Overlay Shares', 'Liquid Strategies'], ['IncomeShares', 'IncomeShares'], ['VistaShares', 'VistaShares'], ['Quantify', 'Quantify Funds'], ['Tema', 'Tema'], ['Aware', 'Aware'], ['Militia', 'Militia'], ['ProFunds', 'ProShares'], ['Ultra', 'ProShares']];
 const ISS_COLOR = { Vanguard: '#96151D', iShares: '#111111', Schwab: '#00A0DF', 'State Street': '#003C71', Invesco: '#13284B', JPMorgan: '#5F4B3B', 'Global X': '#0B2545', VanEck: '#00467F', ProShares: '#00539B', Direxion: '#D7282F', 'First Trust': '#003A70', WisdomTree: '#0072CE', 'ARK Invest': '#1A1A1A', NEOS: '#1E3A8A', Roundhill: '#0F0F0F', YieldMax: '#5B21B6', Amplify: '#F26B21', Defiance: '#111827', GraniteShares: '#4B5563', Simplify: '#0EA5E9', Pacer: '#00818A', 'Franklin Templeton': '#1D4F91', Fidelity: '#368727', Dimensional: '#2B2B2B', Avantis: '#2F5D8C', 'Goldman Sachs': '#6E9BC8', Xtrackers: '#0018A8', 'Capital Group': '#003F6B', 'T. Rowe Price': '#0B3D2E', Innovator: '#1F4E79', 'Leverage Shares': '#E11D48', Tradr: '#7C3AED', 'REX Shares': '#B91C1C' };
 const icol = i => ISS_COLOR[i] || '#13804A';
+const ISS_DOMAIN = { iShares: 'ishares.com', Vanguard: 'vanguard.com', Schwab: 'schwab.com', 'State Street': 'ssga.com', Invesco: 'invesco.com', JPMorgan: 'jpmorgan.com', 'Global X': 'globalxetfs.com', VanEck: 'vaneck.com', ProShares: 'proshares.com', Direxion: 'direxion.com', 'First Trust': 'ftportfolios.com', WisdomTree: 'wisdomtree.com', 'ARK Invest': 'ark-funds.com', NEOS: 'neosfunds.com', Roundhill: 'roundhillinvestments.com', YieldMax: 'yieldmaxetfs.com', Amplify: 'amplifyetfs.com', Defiance: 'defianceetfs.com', GraniteShares: 'graniteshares.com', Simplify: 'simplify.us', Pacer: 'paceretfs.com', 'Franklin Templeton': 'franklintempleton.com', Fidelity: 'fidelity.com', Dimensional: 'dimensional.com', Avantis: 'avantisinvestors.com', 'Goldman Sachs': 'gsam.com', Xtrackers: 'dws.com', 'Capital Group': 'capitalgroup.com', 'T. Rowe Price': 'troweprice.com', Innovator: 'innovatoretfs.com', 'Leverage Shares': 'leverageshares.com', Tradr: 'tradretfs.com', 'REX Shares': 'rexshares.com', 'Northern Trust': 'flexshares.com', PGIM: 'pgim.com', Allianz: 'allianzim.com', Calamos: 'calamos.com', Harbor: 'harborcapital.com', MicroSectors: 'microsectors.com', Nuveen: 'nuveen.com', KraneShares: 'kraneshares.com', 'American Century': 'americancentury.com', Virtus: 'virtus.com', AllianceBernstein: 'alliancebernstein.com', Columbia: 'columbiathreadneedleus.com', 'Victory Capital': 'vcm.com', Hartford: 'hartfordfunds.com', 'BNY Mellon': 'bny.com', PIMCO: 'pimco.com', TrueShares: 'true-shares.com', 'New York Life': 'newyorklifeinvestments.com', ALPS: 'alpsfunds.com', BondBloxx: 'bondbloxxetf.com', Cambria: 'cambriafunds.com', 'Janus Henderson': 'janushenderson.com', 'John Hancock': 'jhinvestments.com', Aptus: 'aptuscapitaladvisors.com', Principal: 'principalam.com', Grayscale: 'grayscale.com', Bitwise: 'bitwiseinvestments.com', Kurv: 'kurvinvest.com', 'Tuttle Capital': 'tuttlecap.com', TappAlpha: 'tappalpha.com', Strive: 'strive.com', Sprott: 'sprott.com', Themes: 'themesetfs.com', Matthews: 'matthewsasia.com', 'Morgan Stanley': 'morganstanley.com', 'Eaton Vance': 'eatonvance.com', Putnam: 'putnam.com', Thrivent: 'thrivent.com', Distillate: 'distillatecapital.com', Teucrium: 'teucrium.com', USCF: 'uscfinvestments.com', abrdn: 'abrdn.com', 'Volatility Shares': 'volatilityshares.com', Hashdex: 'hashdex.com', '21Shares': '21shares.com', Canary: 'canary.capital', CoinShares: 'coinshares.com', Inspire: 'inspireinvesting.com', Cboe: 'cboe.com', Alerian: 'alerian.com', 'Unusual Whales': 'unusualwhales.com', VistaShares: 'vistashares.com', Tema: 'temaetfs.com', 'Liquid Strategies': 'liquidstrategies.com', Range: 'rangeetfs.com', 'Global Beta': 'globalbetaetf.com', Corgi: 'corgietfs.com', Adaptive: 'adaptiveetfs.com', Vest: 'vestfin.com', IncomeShares: 'incomeshares.com', Subversive: 'subversiveetfs.com', Intelligent: 'intelligentalpha.com', 'Mairs & Power': 'mairsandpower.com', Rayliant: 'rayliant.com', Kingsbarn: 'kingsbarn.com', Bancreek: 'bancreek.com', 'Quantify Funds': 'quantifyfunds.com', Aware: 'awareetfs.com', Militia: 'militiacapital.com', Sterling: 'sterlingcapital.com' };
+const issLogo = (n, sz = 30) => ISS_DOMAIN[n] ? `<span class="isl"><img src="https://www.google.com/s2/favicons?domain=${ISS_DOMAIN[n]}&sz=128" alt="${esc(n)} logo" width="${sz}" height="${sz}" loading="lazy"></span>` : `<span class="isl" style="background:${icol(n)};color:#fff;font-weight:800">${esc(n[0])}</span>`;
+function issStats(a) {
+  const aum = a.reduce((m, e) => m + (e.aum || 0), 0); const fees = a.map(e => e.er).filter(x => x != null).sort((x, y) => x - y);
+  const rated = a.filter(e => e.g).sort((x, y) => y.sc - x.sc); const big = [...a].sort((x, y) => (y.aum || 0) - (x.aum || 0))[0];
+  return { aum, fee: fees.length ? fees[Math.floor(fees.length / 2)] : null, best: rated[0], big, nA: rated.filter(e => e.g[0] === 'A').length, payers: a.filter(e => e.y).length };
+}
+
 function issuer(name) {
   for (const [k, v] of ISSUERS) if (name.startsWith(k)) return v;
   const w = name.replace(/^The /, '').split(' ')[0].replace(/[,®]/g, '');
@@ -75,7 +85,9 @@ const CAT_INFO = {
 };
 const SECTOR_FIRST = /aerospace|defense|energy|health ?care|biotech|pharma|\bbank|financial|utilit|insurance|homebuild|transport|retail|medical/i;
 const TECH_WORDS = /technolog|semiconductor|software|\bai\b|artificial intelligence|cyber|cloud|internet/i;
-function category(name) {
+function category(name0) {
+  const name = name0.replace(/\bGlobal X\b/gi, '').replace(/\bWorld Gold Trust\b/gi, 'Gold');
+  if (/\bmlp|midstream|pipeline/i.test(name)) return 'sector';
   for (const [id, , re] of CATS) {
     if (id === 'tech-ai' && SECTOR_FIRST.test(name) && !TECH_WORDS.test(name)) return 'sector';
     if (re.test(name)) return id;
@@ -106,6 +118,7 @@ const RATED = ALL.filter(e => e.g).sort((a, b) => b.sc - a.sc);
 RATED.forEach((e, i) => { e.rk = i + 1; e.beat = Math.round((1 - (i + 0.5) / RATED.length) * 100); });
 { const rc = {}; RATED.forEach(e => { rc[e.c] = (rc[e.c] || 0) + 1; e.crk = rc[e.c]; }); ALL.forEach(e => { e.cn_rated = rc[e.c] || 0; }); }
 const BY = Object.fromEntries(ALL.map(e => [e.s, e]));
+const BY_ = BY;
 const GUIDES = JSON.parse(fs.readFileSync('content/guides.json', 'utf8'));
 const readMin = h => Math.max(2, Math.round(h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 220));
 const pDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -118,6 +131,15 @@ const byCat = {}; ALL.forEach(e => (byCat[e.c] = byCat[e.c] || []).push(e));
 const byIss = {}; ALL.forEach(e => (byIss[e.i] = byIss[e.i] || []).push(e));
 const ISS_LIST = Object.entries(byIss).filter(([, a]) => a.length >= 3).sort((a, b) => b[1].length - a[1].length);
 const issSlug = Object.fromEntries(ISS_LIST.map(([n]) => [n, slug(n)]));
+/* ---------------- Value Gauge (computed every build from daily data) ---------------- */
+const CAT_PE = {}; for (const [c, a] of Object.entries(byCat)) { const v = a.map(e => e.hold?.pe).filter(x => x > 0 && x < 200).sort((x, y) => x - y); if (v.length >= 5) CAT_PE[c] = v[Math.floor(v.length / 2)]; }
+{
+  const und = {};
+  for (const t of ['QQQ', 'SPY', 'IWM', 'VOO', 'VXUS', 'AGG', 'VNQ', 'DBC', 'IBIT']) if (BY_[t]) { BY_[t].vg = valuation(BY_[t], { catPE: CAT_PE }); }
+  for (const e of ALL) { if (e.vg !== undefined) continue; const u = underlyingOf(e, BY_, BENCH, BENCH_DEFAULT); e.vg = e.c === 'leveraged' ? null : valuation(e, { catPE: CAT_PE, und: u ? BY_[u] : null }); }
+}
+const VALUED = ALL.filter(e => e.vg);
+console.log('valued', VALUED.length);
 const CAT_ICON = {
   dividend: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
   'option-income': '<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',
@@ -158,8 +180,8 @@ ${GA ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></
 ${ld ? `<script type="application/ld+json">${ld}</script>` : ''}${extra}</head><body>`;
 }
 function nav() {
-  const mlinks = [['/etfs', 'ETF Directory', 'Every U.S. ETF, filtered and sorted'], ['/top-rated', 'Top Rated', 'Our A+ to F grades, ranked'], ['/blog', 'Blog and live rankings', 'One ETF a day, plus live lists'], ['/guides', 'Guides', 'Start here if you’re new'], ['/watchlist', 'My watchlist', 'The funds you’ve starred'], ['/compare', 'Compare', 'Up to four funds side by side'], ['/categories', 'Categories', 'Dividend, growth, bonds and more'], ['/new-etfs', 'New ETFs', 'Launched in the last 6 months']];
-  return `<nav class="top"><a class="logo" href="/"><i></i>everythingetfs</a><div class="nl"><a href="/etfs" class="hide-m">Directory</a><a href="/top-rated" class="hide-m">Top Rated</a><a href="/compare" class="hide-m">Compare</a><a href="/guides" class="hide-m">Guides</a><a href="/blog" class="hide-m">Blog</a><div class="srch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><a class="wlb" href="/watchlist" aria-label="My watchlist"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><em data-wlc></em></a><a class="k hide-m" href="/etfs">All ETFs</a><button class="mbtn" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button></div></nav>
+  const mlinks = [['/etfs', 'ETF Directory', 'Every U.S. ETF, filtered and sorted'], ['/top-rated', 'Top Rated', 'Our A+ to F grades, ranked'], ['/value', 'ETF Value Tool', 'Is it cheap, fair or expensive today?'], ['/best', 'Best ETFs by theme', 'Dividend, growth, AI, space and more'], ['/blog', 'Blog and live rankings', 'One ETF a day, plus live lists'], ['/guides', 'Guides', 'Start here if you’re new'], ['/watchlist', 'My watchlist', 'The funds you’ve starred'], ['/compare', 'Compare', 'Up to four funds side by side'], ['/categories', 'Categories', 'Dividend, growth, bonds and more'], ['/new-etfs', 'New ETFs', 'Launched in the last 6 months']];
+  return `<nav class="top"><a class="logo" href="/"><i></i>everythingetfs</a><div class="nl"><a href="/top-rated" class="hide-m">Top Rated</a><a href="/value" class="hide-m">Value Tool</a><a href="/compare" class="hide-m">Compare</a><a href="/guides" class="hide-m">Guides</a><a href="/blog" class="hide-m">Blog</a><div class="srch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><a class="wlb" href="/watchlist" aria-label="My watchlist"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><em data-wlc></em></a><a class="k hide-m" href="/etfs">All ETFs</a><button class="mbtn" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button></div></nav>
 <div class="mnav" aria-hidden="true"><div class="mnp"><div class="mnh"><a class="logo" href="/"><i></i>everythingetfs</a><button class="mclose" aria-label="Close menu">✕</button></div><div class="msrch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><div class="mlinks">${mlinks.map(([h, t, d]) => `<a href="${h}"><b>${t}</b><small>${d}</small><span>→</span></a>`).join('')}</div>${proAd('s')}</div></div>`;
 }
 function blobs(set) {
@@ -171,7 +193,7 @@ function foot() {
   const topIss = ISS_LIST.slice(0, 6).map(([n]) => `<a href="/issuer/${issSlug[n]}">${esc(n)}</a>`).join('');
   return `<footer class="foot">${blobs('f')}<div class="w"><div class="sub2"><div><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income, straight to your inbox.</p></div><form data-ml="footer"><input type="email" placeholder="Your email" aria-label="Email"><button>Send my picks</button></form></div>
 <div class="fcol"><div><a class="logo" href="/"><i></i>everythingetfs</a><p>The encyclopedia for every U.S.-listed exchange-traded fund. ${N.toLocaleString()} ETFs, updated daily.</p></div>
-<div><h5>Explore</h5><a href="/etfs">ETF Directory</a><a href="/categories">Categories</a><a href="/issuers">Issuers</a><a href="/new-etfs">New ETFs</a><a href="/compare">Compare ETFs</a></div>
+<div><h5>Explore</h5><a href="/etfs">ETF Directory</a><a href="/categories">Categories</a><a href="/issuers">Issuers</a><a href="/new-etfs">New ETFs</a><a href="/compare">Compare ETFs</a><a href="/value">ETF Value Tool</a><a href="/best">Best ETFs by theme</a></div>
 <div><h5>Categories</h5>${topCats}</div><div><h5>Issuers</h5>${topIss}</div>
 <div><h5>Company</h5><a href="/top-rated">Top-rated ETFs</a><a href="/methodology">Grading methodology</a><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
 <div class="legal">© ${new Date().getFullYear()} EverythingETFs.com · Data updated ${UPD}. Prices and dividends are from public market data and may be delayed or inaccurate. Yields shown are trailing 12-month distributions divided by price. For educational purposes only. Nothing here is financial advice or a recommendation to buy or sell any security.</div></div></footer>
@@ -329,6 +351,19 @@ fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, e
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'EverythingETFs', url: SITE, potentialAction: { '@type': 'SearchAction', target: SITE + '/etfs?q={q}', 'query-input': 'required name=q' } });
   const S = BY.SCHD, Q = BY.QQQI;
   const GLOBE_TK = (() => { const a = ALL.filter(e => e.aum && e.price > 3).sort((x, y) => y.aum - x.aum).slice(0, 250).map(e => e.s); let s = 20261208; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.join(' '); })();
+const THEMES = JSON.parse(fs.readFileSync('content/themes.json', 'utf8'));
+  var themePick = function (q) {
+    if (q.tickers) return q.tickers.map(t => BY[t]).filter(Boolean).sort((a, b) => (b.sc || 0) - (a.sc || 0));
+    const re = q.re ? new RegExp(q.re, 'i') : null, nre = q.noRe ? new RegExp(q.noRe, 'i') : null;
+    return ALL.filter(e => noLev(e) && (e.aum || 0) >= 3e7 && (!q.cat || q.cat.includes(e.c) || (re && q.re && !q.cat)) && (!re || re.test(e.name)) && (!nre || !nre.test(e.name)) && (!q.noCats || !q.noCats.includes(e.c)) && (!q.minY || (e.y || 0) >= q.minY) && (!q.minPay || (e.npay || 0) >= q.minPay) && (!q.maxPay || (e.npay || 0) <= q.maxPay) && (q.maxEr == null || (e.er != null && e.er <= q.maxEr)))
+      .sort((a, b) => (b.g ? b.sc : -1) - (a.g ? a.sc : -1) || (b.aum || 0) - (a.aum || 0)).slice(0, 25);
+  }
+  var THEME_PAGES = [];
+  for (const th of THEMES) {
+    const a = themePick(th.q); if (a.length < 3) continue;
+    THEME_PAGES.push({ ...th, a });
+  }
+  
   write('index.html', page({ title: 'EverythingETFs: Every U.S. ETF in One Place', desc: `Research all ${N.toLocaleString()} U.S.-listed ETFs in one place. Prices, dividend yields, returns, payout schedules and side-by-side comparisons, updated daily.`, canon: '/', ld },
     `<div class="hero" style="padding-bottom:30px">${blobs('b')}${nav()}
 <div class="hc"><h1 class="big">Every ETF on earth.<br>One place.</h1><p class="lede">Every U.S.-listed ETF with prices, yields, returns and payout schedules, compared and explained in plain English. Free.</p>
@@ -351,7 +386,9 @@ ${proAd('h')}
 </div></div>
 <div class="sec"><div class="sh"><h2>Top-rated ETFs this week</h2><p>Every ETF graded A+ to F on returns, income, risk, cost, taxes, liquidity and size. <a href="/methodology" style="color:#13804A;font-weight:700">How it works</a></p></div><div class="trg">${RATED.filter(e => e.aum > 1e9).slice(0, 12).map(e => `<a href="/etf/${e.s.toLowerCase()}"><span class="hgr ${gcl(e.g)}" style="margin:0">${e.g}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em>${e.sc.toFixed(0)}</em></a>`).join('')}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/top-rated">See all top-rated ETFs →</a></p></div>
 <div class="sec"><div class="sh"><h2>Browse by category</h2><p>From dividend payers to Bitcoin funds.</p></div><div class="cats">${cats}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/categories">All categories →</a></p></div>
-<div class="sec"><div class="sh"><h2>Browse by issuer</h2><p>Every fund family, from Vanguard to the newest launch shops.</p></div><div class="pills" style="justify-content:center">${ISS_LIST.slice(0, 24).map(([n, a]) => `<a href="/issuer/${issSlug[n]}">${esc(n)}<em>${a.length}</em></a>`).join('')}</div></div>
+<div class="sec"><div class="sh"><h2>The best ETFs, by theme</h2><p>${THEME_PAGES.length} live, ranked lists with my take on each. From safe high yield to AI, robotics and space.</p></div><div class="bgrid">${THEME_PAGES.slice(0, 9).map(th => `<a href="/best/${th.slug}" class="card"><b>${th.name}</b><p>${th.intro}</p><div class="bmini">${th.a.slice(0, 3).map(e => `<span>$${e.s}${e.g ? ` <em class="${gcl(e.g)}">${e.g}</em>` : ''}</span>`).join('')}</div></a>`).join('')}</div><div class="pills" style="justify-content:center;margin-top:18px">${THEME_PAGES.slice(9).map(th => `<a href="/best/${th.slug}">${th.name}</a>`).join('')}<a href="/best" style="background:#0F1A14;color:#fff">All lists →</a></div></div>
+<div class="sec"><a class="card vpromo" href="/value"><div><span class="lbadge">New tool</span><h2>Is your ETF fairly priced?</h2><p>Type any ticker and see where today's price sits against its own fair value line, its usual yield, its holdings' P/E and the market underneath it. ${VALUED.length.toLocaleString()} ETFs, updated every trading day.</p><span class="k" style="display:inline-flex;margin-top:14px">Open the Value Tool →</span></div><div class="mkv" style="margin:0">${['SPY', 'QQQ', 'SCHD', 'QQQI'].filter(t => BY[t] && BY[t].vg).map(t => BY[t]).map(e => `<span class="card" style="padding:14px"><b>${e.s}</b><div class="vgbar sm"><i style="left:${e.vg.score.toFixed(1)}%"></i></div>${vgChip(e.vg)}</span>`).join('')}</div></a></div>
+<div class="sec"><div class="sh"><h2>Browse by issuer</h2><p>Every fund family, from Vanguard to the newest launch shops. <a href="/issuers" style="color:#13804A;font-weight:700">See the full directory →</a></p></div><div class="isg">${ISS_LIST.slice(0, 12).map(([n, a]) => `<a href="/issuer/${issSlug[n]}">${issLogo(n)}<div><b>${esc(n)}</b><small>${a.length} ETFs</small></div></a>`).join('')}</div></div>
 </div>`));
 }
 
@@ -390,11 +427,15 @@ write('categories/index.html', page({ title: 'ETF Categories: Browse Every Type 
 
 /* ---------------- issuers ---------------- */
 for (const [n, a] of ISS_LIST) {
-  dirPage(`issuer/${issSlug[n]}/index.html`, { title: `${n} ETFs: All ${a.length} Funds, Yields and Returns`, desc: `See all ${a.length} ${n} ETFs with prices, dividend yields, 1-year returns and payout schedules, updated daily.`, h1: `${n} ETFs`, lede: `All ${a.length} ETFs from ${esc(n)}, with live prices, yields and returns.`, crumb: `<a href="/">Home</a> › <a href="/issuers">Issuers</a> › ${esc(n)}`, iss: n, ssr: popSort(a) });
+  dirPage(`issuer/${issSlug[n]}/index.html`, { title: `${n} ETFs: All ${a.length} Funds, Yields and Returns`, desc: `See all ${a.length} ${n} ETFs with prices, dividend yields, 1-year returns and payout schedules, updated daily.`, h1: `${n} ETFs`, lede: (() => { const st = issStats(a); return `<span style="display:flex;gap:14px;align-items:center;margin-bottom:10px">${issLogo(n)}<span>All ${a.length} ETFs from ${esc(n)}, with live prices, yields and returns.</span></span>${st.aum ? `Together they hold about <b>${bigMoney(st.aum)}</b>.` : ''}${st.big ? ` The biggest is <a href="/etf/${st.big.s.toLowerCase()}"><b>$${st.big.s}</b></a>.` : ''}${st.best ? ` The highest-graded is <a href="/etf/${st.best.s.toLowerCase()}"><b>$${st.best.s}</b></a> (${st.best.g})${st.nA ? `, one of ${st.nA} A-rated funds here` : ''}.` : ''}${st.fee != null ? ` Median fee ${st.fee.toFixed(2)}%.` : ''}`; })(), crumb: `<a href="/">Home</a> › <a href="/issuers">Issuers</a> › ${esc(n)}`, iss: n, ssr: popSort(a) });
 }
-write('issuers/index.html', page({ title: 'ETF Issuers: Every Fund Family', desc: `Browse ${ISS_LIST.length}+ ETF issuers and every fund they offer.`, canon: '/issuers' },
-  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Issuers</div><h1>ETF Issuers</h1><p>${ISS_LIST.length} fund families with three or more U.S.-listed ETFs.</p></div></div>
-<div class="w" style="margin-top:30px"><div class="cats">${ISS_LIST.map(([n, a]) => `<a class="cat" href="/issuer/${issSlug[n]}"><b>${esc(n)}</b><span>${a.length} ETFs</span></a>`).join('')}</div></div>`));
+{
+  const tot = ISS_LIST.map(([n, a]) => [n, a, issStats(a)]).sort((x, y) => y[2].aum - x[2].aum);
+  write('issuers/index.html', page({ title: `ETF Issuers Directory: All ${ISS_LIST.length} Fund Families Ranked by Assets`, desc: `Every ETF issuer in one place: ${ISS_LIST.length} fund families ranked by total assets, with fund counts, median fees, top-rated funds and links to every ETF they run.`, canon: '/issuers' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Issuers</div><h1>The ETF Issuer Directory</h1><p>${ISS_LIST.length} fund families with three or more U.S.-listed ETFs, ranked by the total assets they manage in ETFs. Tap any issuer to see every fund they run.</p></div></div>
+<div class="w">${DISC}<div class="isg" style="margin-top:22px">${tot.map(([n, a, st], i) => `<a href="/issuer/${issSlug[n]}">${issLogo(n)}<div style="min-width:0"><b>${i + 1}. ${esc(n)}</b><small>${a.length} ETFs${st.aum ? ` · ${bigMoney(st.aum)}` : ''}${st.fee != null ? ` · median fee ${st.fee.toFixed(2)}%` : ''}</small>${st.best ? `<small style="display:block">Top rated: <b style="display:inline;font-size:12.5px">$${st.best.s}</b> (${st.best.g})</small>` : ''}</div></a>`).join('')}</div>
+<p class="fine" style="margin-top:18px">Logos belong to their respective owners and are shown only to identify each fund family. Asset totals add up each issuer's U.S.-listed ETFs we track and may differ from the issuer's own figures.</p></div>`));
+}
 
 /* ---------------- new etfs ---------------- */
 {
@@ -482,6 +523,75 @@ write('compare/index.html', page({ title: 'Compare ETFs Side by Side', desc: 'Co
 <div class="w" style="margin-top:26px"><div class="card"><div class="tbw" id="cmp"></div></div>
 <div class="sec" style="margin-top:40px"><div class="sh2"><h2>Popular comparisons</h2></div><div class="pills">${[['SCHD', 'VIG', 'DGRO'], ['VOO', 'SPY', 'IVV'], ['QQQ', 'QQQM', 'VGT'], ['JEPI', 'JEPQ', 'SPYI'], ['QQQI', 'JEPQ', 'GPIQ'], ['IBIT', 'FBTC', 'GBTC'], ['VTI', 'VOO', 'SCHB'], ['SCHD', 'JEPI', 'DIVO']].filter(x => x.every(t => BY[t])).map(x => `<a href="/compare?t=${x.join(',')}">${x.join(' vs ')}</a>`).join('')}</div></div></div>`));
 
+
+/* ---------------- fund-page insight blocks ---------------- */
+const SEC_NAME = { technology: 'Technology', financial_services: 'Financials', healthcare: 'Health care', consumer_cyclical: 'Consumer discretionary', consumer_defensive: 'Consumer staples', industrials: 'Industrials', communication_services: 'Communication', energy: 'Energy', utilities: 'Utilities', realestate: 'Real estate', basic_materials: 'Materials' };
+const dshort = t => new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const benchOf = e => { const b = BENCH[e.c] || BENCH_DEFAULT; return b !== e.s && BY[b] ? BY[b] : null; };
+const PR_CACHE = {}; const prOf = e => PR_CACHE[e.s] || (PR_CACHE[e.s] = periodReturns(e));
+function returnsCard(e) {
+  const pr = prOf(e); if (!pr.length) return '';
+  const b = benchOf(e); const bm = b ? Object.fromEntries(prOf(b).map(r => [r.k, r])) : {};
+  const v = r => r.ann != null ? r.ann : r.tr;
+  return `<div class="card" style="margin-top:22px" id="returns"><div class="sh2"><h3>Total return by time frame</h3><span style="color:#8A948E;font-size:12.5px">Dividends reinvested · as of ${UPD}</span></div><div class="tbw"><table class="t rtab"><thead><tr><th style="text-align:left">Period</th><th>Total return</th><th class="hm">Price only</th>${b ? `<th>${b.s}</th><th>vs. ${b.s}</th>` : ''}</tr></thead><tbody>${pr.map(r => { const bb = bm[r.k]; const d = bb ? v(r) - v(bb) : null; return `<tr><td style="text-align:left"><b>${r.k}</b>${r.ann != null ? '<small style="color:#8A948E"> /yr</small>' : ''}</td><td class="${cls(v(r))}"><b>${pct(v(r))}</b></td><td class="hm ${cls(r.annp ?? r.pr)}">${r.pr == null ? '—' : pct(r.annp ?? r.pr)}</td>${b ? `<td class="${cls(bb ? v(bb) : null)}">${bb ? pct(v(bb)) : '—'}</td><td class="${cls(d)}">${d == null ? '—' : (d >= 0 ? '+' : '') + d.toFixed(1) + ' pts'}</td>` : ''}</tr>`; }).join('')}</tbody></table></div><p class="fine">Total return assumes every distribution was reinvested on its pay date. Periods over one year are annualized.${b ? ` ${b.s} is the benchmark we use for ${CAT_NAME[e.c].toLowerCase()} funds.` : ''}</p></div>`;
+}
+function holdCard(e) {
+  const h = e.hold; if (!h || !h.top || !h.top.length) return '';
+  const top = h.top.filter(x => x[2] > 0); const sum = top.reduce((a, x) => a + x[2], 0);
+  const mxw = Math.max(...top.map(x => x[2]));
+  const sec = Object.entries(h.sec || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const link = sym => { const t = (sym || '').toUpperCase(); return BY[t] ? `<a href="/etf/${t.toLowerCase()}">${t}</a>` : esc(t); };
+  return `<div class="card" style="margin-top:22px" id="holdings"><div class="sh2"><h3>Top 10 holdings</h3><span style="color:#8A948E;font-size:12.5px">Updated ${dshort(h.t)}</span></div>
+<div class="hold">${top.map(x => `<div><span class="hs">${link(x[0])}</span><span class="hn">${esc(x[1])}</span><span class="hb"><i style="width:${(x[2] / mxw * 100).toFixed(1)}%"></i></span><b>${x[2].toFixed(2)}%</b></div>`).join('')}</div>
+<p class="fine">The top ${top.length} make up <b>${sum.toFixed(1)}%</b> of the fund${sum > 55 ? ', so it is fairly concentrated' : sum < 20 ? ', so it is broadly spread out' : ''}.${h.st != null ? ` Stocks ${h.st}%${h.bd ? `, bonds ${h.bd}%` : ''}.` : ''}${h.pe ? ` Holdings trade at about ${h.pe.toFixed(1)}x earnings${h.pb ? ` and ${h.pb.toFixed(1)}x book value` : ''}.` : ''}</p>
+${sec.length ? `<h4 style="margin:18px 0 8px">Sector mix</h4><div class="secm">${sec.map(([k, v]) => `<div><span>${SEC_NAME[k] || k}</span><span class="hb"><i style="width:${Math.min(100, v).toFixed(1)}%"></i></span><b>${v.toFixed(1)}%</b></div>`).join('')}</div>` : ''}</div>`;
+}
+function divCard(e) {
+  const dh = divHistory(e, 12); if (!dh.length) return '';
+  return `<div class="card" style="margin-top:22px" id="dividends"><div class="sh2"><h3>Recent dividend history</h3><span style="color:#8A948E;font-size:12.5px">Last ${dh.length} payments</span></div><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">Ex-date</th><th>Amount</th><th>Change</th><th class="hm">Yield at price</th></tr></thead><tbody>${dh.map(d => `<tr><td style="text-align:left">${dshort(d.t)}</td><td><b>$${d.a.toFixed(4).replace(/0{1,2}$/, '')}</b></td><td class="${cls(d.ch)}">${d.ch == null ? '—' : pct(d.ch)}</td><td class="hm">${e.price && e.npay ? (d.a * e.npay / e.price * 100).toFixed(2) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="fine">“Yield at price” annualizes each payment at today's price and payout schedule. Distributions may include return of capital.</p></div>`;
+}
+function vgChip(vg) { const c = vg.score >= 56 ? 'vgd' : vg.score >= 45 ? 'vgf' : 'vge'; return `<span class="vgc ${c}">${vg.label}</span>`; }
+function valueMini(e) {
+  const v = e.vg; if (!v) return '';
+  return `<div class="card vmini" style="margin-top:22px" id="value"><div class="sh2"><h3>Is ${e.s} fairly priced?</h3>${vgChip(v)}</div>
+<div class="vgbar"><i style="left:${v.score.toFixed(1)}%"></i></div><div class="vgl"><span>Expensive</span><span>Fair</span><span>Discounted</span></div>
+<div class="kp" style="margin-top:14px"><div><small>Value score</small><b>${v.score.toFixed(0)}/100</b></div><div><small>Fair value estimate</small><b>${money(v.fv)}</b></div><div><small>vs. price</small><b class="${cls(v.up)}">${pct(v.up)}</b></div><div><small>vs. trend line</small><b>${pct(v.dev)}</b></div></div>
+<a class="k" href="/value/${e.s.toLowerCase()}" style="margin-top:16px;display:inline-flex">Open the full ${e.s} value analysis →</a></div>`;
+}
+const CAT_TAKE = {
+  dividend: 'I like dividend funds that grow the payout every year without leaning on a sky-high yield. The yield is nice, but what I actually watch is whether the dividend is still rising and whether the price is keeping up.',
+  'option-income': 'Covered call funds can pay a lot, but I always check total return, not just the yield. If the price keeps sliding while the checks roll in, you are just getting your own money back.',
+  core: 'Broad index funds are the foundation of my portfolio. Cheap, simple and hard to beat over long stretches. The main thing I compare is the fee.',
+  growth: 'Growth is where I want my long-term money compounding. I care about how it did against the S&P 500 over several years, not one hot year.',
+  'tech-ai': 'Tech funds have driven a big chunk of market returns, but they can drop hard. I look at how deep the worst drawdown was and how concentrated the top holdings are before I get excited.',
+  bonds: 'For bond funds I want stability first. A higher yield usually means more credit or rate risk, so I compare the yield with how much the price has moved around.',
+  international: 'International funds add diversification, but they have lagged the U.S. for years. I check the fee and the long-term return against VXUS.',
+  crypto: 'Crypto funds swing a lot. If I own any, it is a small slice, and I compare fees closely since many of these hold the same thing.',
+  sector: 'Sector funds are a bet on one corner of the market. I look at whether the sector has earned its spot against the S&P 500 over time.',
+  value: 'Value funds tend to shine in different markets than growth. I compare long-term total return and fees with a plain S&P 500 fund.',
+  'small-mid': 'Small and mid-cap funds can add growth, but they have been bumpy. I look at the full five-year record and the worst drop.',
+  'real-estate': 'REIT funds pay solid income, but they are sensitive to interest rates. I check the yield against the price trend.',
+  commodities: 'Commodity funds can hedge inflation, but they do not compound like businesses. Taxes can be messy too, so I read the fund details.',
+  buffer: 'Buffer funds trade some upside for downside protection. I compare total return with a plain index fund to see what that protection actually cost.',
+  leveraged: 'Leveraged and inverse funds are trading tools built for short holding periods. I do not hold them long term.',
+  thematic: 'Theme funds can be exciting, but many trail the S&P 500 over time. I want to see real long-term numbers before I trust the story.',
+};
+function insights(e) {
+  const out = []; const b = benchOf(e); const pr = prOf(e); const g = k => pr.find(r => r.k === k);
+  const r5 = g('5Y') || g('3Y');
+  if (b && r5) { const bb = prOf(b).find(r => r.k === r5.k); if (bb && r5.ann != null && bb.ann != null) { const d = r5.ann - bb.ann; out.push(`Over ${r5.k === '5Y' ? 'five' : 'three'} years, ${e.s} returned ${r5.ann.toFixed(1)}% a year with dividends reinvested, ${Math.abs(d) < 0.3 ? `about the same as ${b.s}` : `${Math.abs(d).toFixed(1)} points a year ${d > 0 ? 'more' : 'less'} than ${b.s}`}.`); } }
+  if (e.y && r5 && r5.annp != null && e.y >= 6) out.push(r5.annp < -1 ? `The share price has fallen ${Math.abs(r5.annp).toFixed(1)}% a year while paying a ${e.y.toFixed(1)}% yield, so part of the payout has come out of the price.` : `Even with a ${e.y.toFixed(1)}% yield, the share price has ${r5.annp >= 0 ? 'held up or grown' : 'stayed close to flat'} (${pct(r5.annp)} a year).`);
+  const dh = divHistory(e, 8); if (dh.length >= 5) { const rises = dh.filter(d => d.ch > 0.5).length, cuts = dh.filter(d => d.ch < -5).length; if (e.npay <= 12 && e.npay >= 4) out.push(`In its last ${dh.length} payments, ${e.s} raised the payout ${rises} time${rises === 1 ? '' : 's'}${cuts ? ` and cut it ${cuts} time${cuts === 1 ? '' : 's'}` : ' and never cut it by more than 5%'}.`); }
+  if (e.hold?.top?.length) { const sum = e.hold.top.reduce((a, x) => a + x[2], 0); const t1 = e.hold.top[0]; out.push(`Its biggest position is ${esc(t1[1])} at ${t1[2].toFixed(1)}%, and the top 10 add up to ${sum.toFixed(0)}% of the fund.`); }
+  if (e.er != null && CAT_PE !== null) { const peers = (byCat[e.c] || []).map(x => x.er).filter(x => x != null).sort((a, b) => a - b); if (peers.length > 10) { const r = peers.filter(x => x < e.er).length / peers.length; out.push(`Its ${(+e.er).toFixed(2)}% fee is ${r < 0.25 ? 'among the cheapest' : r < 0.45 ? 'below average' : r > 0.75 ? 'on the expensive side' : r > 0.55 ? 'above average' : 'about average'} for ${CAT_NAME[e.c].toLowerCase()} ETFs (median ${peers[Math.floor(peers.length / 2)].toFixed(2)}%).`); } }
+  if (e.vg) out.push(`Our Value Gauge reads <b>${e.vg.label.toLowerCase()}</b>: the price is ${Math.abs(e.vg.dev).toFixed(1)}% ${e.vg.dev >= 0 ? 'above' : 'below'} its long-run total return trend.`);
+  return out;
+}
+function takeCard(e) {
+  const pts = insights(e); if (!pts.length) return '';
+  return `<div class="card take" style="margin-top:22px"><h3>What stands out about ${e.s}</h3><ul>${pts.map(p => `<li>${p}</li>`).join('')}</ul><div class="btake"><b>Benjie's take on ${CAT_NAME[e.c].toLowerCase()} ETFs</b><p>${CAT_TAKE[e.c] || CAT_TAKE.thematic}</p><small>My personal view on this type of fund, not advice about ${e.s} specifically.</small></div></div>`;
+}
+
 /* ---------------- fund pages ---------------- */
 function divByYear(e) {
   const m = {}; (e.dv || []).forEach(([t, a]) => { const y = new Date(t * 1000).getUTCFullYear(); m[y] = (m[y] || 0) + a; });
@@ -513,12 +623,16 @@ for (const e of ALL) {
     [`How often does ${T} pay dividends?`, e.f ? `${T} paid ${e.npay} distribution${e.npay === 1 ? '' : 's'} in the last 12 months, which means it pays ${e.f.toLowerCase()}.` : `${T} has not paid a distribution in the last 12 months.`],
     [`How has ${T} performed?`, e.r1 != null ? `${T}'s share price changed ${pct(e.r1)} over the past year${e.r3 != null ? ` and ${pct(e.r3)} per year over three years` : ''}.` : `${T} launched recently and does not have a full year of performance yet.`],
     ...(e.er != null ? [[`What is ${T}'s expense ratio?`, `${T} has a net expense ratio of ${(+e.er).toFixed(2)}%, which works out to about $${(+e.er * 100).toFixed(0)} a year on a $10,000 investment.`]] : []),
+    ...(e.hold?.top?.length ? [[`What are ${T}'s top holdings?`, `${T}'s largest holdings are ${e.hold.top.slice(0, 5).map(x => `${x[1]} (${x[2].toFixed(1)}%)`).join(', ')}. The top 10 make up ${e.hold.top.reduce((a, x) => a + x[2], 0).toFixed(1)}% of the fund.`]] : []),
+    ...(e.vg ? [[`Is ${T} overvalued or undervalued right now?`, `Our Value Gauge scores ${T} ${e.vg.score.toFixed(0)} out of 100, which puts it in the "${e.vg.label.toLowerCase()}" zone. The price is ${Math.abs(e.vg.dev).toFixed(1)}% ${e.vg.dev >= 0 ? 'above' : 'below'} its long-run total return trend, and our blended fair value estimate is ${money(e.vg.fv)}. This is a data snapshot, not a buy or sell signal.`]] : []),
     [`Who issues ${T}?`, `${T} is offered by ${esc(e.i)}${issN > 1 ? `, which has ${issN} U.S.-listed ETFs` : ''}.`],
   ];
   const ld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) },
-  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: cn, item: `${SITE}/category/${e.c}` }, { '@type': 'ListItem', position: 3, name: T, item: `${SITE}/etf/${tl}` }] }]);
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: cn, item: `${SITE}/category/${e.c}` }, { '@type': 'ListItem', position: 3, name: T, item: `${SITE}/etf/${tl}` }] },
+  { '@context': 'https://schema.org', '@type': 'InvestmentFund', name: e.name, alternateName: T, identifier: T, url: `${SITE}/etf/${tl}`, category: cn, provider: { '@type': 'Organization', name: e.i }, ...(e.er != null ? { feesAndCommissionsSpecification: `Net expense ratio ${(+e.er).toFixed(2)}%` } : {}), ...(e.aum ? { amount: { '@type': 'MonetaryAmount', currency: 'USD', value: Math.round(e.aum) } } : {}), description: about.replace(/<[^>]+>/g, '').slice(0, 300) },
+  { '@context': 'https://schema.org', '@type': 'WebPage', name: `${T} ETF overview`, url: `${SITE}/etf/${tl}`, dateModified: UPDATED.toISOString(), author: { '@type': 'Person', name: 'Benjie', url: SITE + '/about' }, publisher: { '@type': 'Organization', name: 'EverythingETFs', url: SITE } }]);
   const yTitle = e.y ? ` ${e.y.toFixed(2)}% Yield,` : '';
-  const html = page({ title: `${T} ETF:${yTitle} Price, Dividends & Returns | ${e.name.replace(/ ETF$/i, '')}`.slice(0, 120), desc: `${T} (${e.name}): price ${money(e.price)}, ${e.y ? `${e.y.toFixed(2)}% dividend yield, pays ${e.f ? e.f.toLowerCase() : 'periodically'}, ` : ''}${e.r1 != null ? `1-year return ${pct(e.r1)}` : 'recently launched'}. Charts, dividend history and similar ETFs.`, canon: `/etf/${tl}`, ld },
+  const html = page({ title: `${T} ETF:${yTitle} Holdings, Dividends & Returns | ${e.name.replace(/ ETF$/i, '')}`.slice(0, 120), desc: `${T} (${e.name}): price ${money(e.price)}, ${e.y ? `${e.y.toFixed(2)}% dividend yield, pays ${e.f ? e.f.toLowerCase() : 'periodically'}, ` : ''}${e.r1 != null ? `1-year return ${pct(e.r1)}` : 'recently launched'}. Charts, dividend history and similar ETFs.`, canon: `/etf/${tl}`, ld },
     `<div class="hero" style="padding-bottom:100px">${blobs('a')}${nav()}<div class="w"><div class="crumb"><a href="/">Home</a> › <a href="/category/${e.c}">${cn}</a> › ${T}</div>
 <div class="fh"><div class="t"><div class="lgo" style="--ic:${icol(e.i)}">${T}</div><div><h1>${T}${e.g ? ` <a class="hgr ${gcl(e.g)}" href="#grade" title="EverythingETFs Grade">${e.g}</a>` : ''}</h1><div class="nm">${esc(e.name)}</div></div></div>
 <div class="fpx"><b>${money(e.price)}</b><span class="${cls(e.chg)}">${pct(e.chg, 2)} today</span>${e.r1 != null ? ` · <span class="${cls(e.r1)}">${pct(e.r1)} 1Y</span>` : ''}<div class="fbtn"><button class="b2 star" data-star="${T}" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span>Watch</span></button><a class="b2" href="/compare?t=${T}${sim[0] ? ',' + sim[0].s : ''}">Compare</a><a class="k" href="/category/${e.c}">More ${cn.toLowerCase()} ETFs</a></div></div></div>
@@ -527,8 +641,14 @@ for (const e of ALL) {
 <div class="card"><div class="ch"><div><h3>Price</h3><div id="fchg" style="font-size:13px;color:#56625B"></div></div><div class="tfs">${e.w && e.w.length > 52 ? '<button data-n="26">6M</button><button data-n="52" class="on">1Y</button><button data-n="156">3Y</button><button data-n="0">5Y</button>' : '<button data-n="0" class="on">Since launch</button>'}</div></div>
 <div id="fchart" data-w='${JSON.stringify(e.w || [])}' data-t='${JSON.stringify(e.wt || [])}' style="margin-top:12px">${spark(e.w ? e.w.slice(-52) : null, 800, 280, '#13804A', 'rgba(32,178,107,.10)')}</div>
 <div class="kp"><div><small>Dividend yield (TTM)</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b></div><div><small>1-year price return</small><b class="${cls(e.r1)}">${pct(e.r1)}</b></div><div><small>3-year (per year)</small><b class="${cls(e.r3)}">${pct(e.r3)}</b></div><div><small>5-year (per year)</small><b class="${cls(e.r5)}">${pct(e.r5)}</b></div></div></div>
+${DISC}
+${returnsCard(e)}
 <div style="margin-top:22px" id="grade">${gradeCard(e)}</div>
+${valueMini(e)}
+${holdCard(e)}
+${takeCard(e)}
 ${dy.length ? `<div class="card" style="margin-top:22px"><h3>Dividends per share, by year</h3><div style="color:#56625B;font-size:13.5px">Total distributions paid each calendar year.${growing ? ' Payouts have grown every year shown.' : ''}</div><div class="bars">${dy.map(([y, v]) => `<div><b>$${v.toFixed(2)}</b><i style="height:${Math.max(4, v / mx * 100).toFixed(1)}%"></i><small>${y}</small></div>`).join('')}</div></div>` : ''}
+${divCard(e)}
 <div class="card" style="margin-top:22px"><h3>About ${T}</h3><div class="prose"><p>${about}</p></div></div>
 ${sim.length ? `<div class="card" style="margin-top:22px"><h3>Similar ${cn} ETFs</h3><div class="sim">${sim.map(x => `<a href="/etf/${x.s.toLowerCase()}"><b>${x.s}</b><small>${esc(x.name)}</small>${spark(x.w ? x.w.slice(-52) : null, 200, 36, (x.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:6px"><span>${x.y ? 'Yield ' + x.y.toFixed(2) + '%' : 'No dividend'}</span><span class="${cls(x.r1)}">${pct(x.r1)}</span></div></a>`).join('')}</div></div>` : ''}
 <div class="card faq" style="margin-top:22px"><h3>${T} FAQ</h3>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
@@ -541,6 +661,100 @@ ${proAd('s')}
   write(`etf/${tl}/index.html`, html);
   fundCount++;
 }
+
+
+/* ---------------- ETF Value tool (/value) ---------------- */
+function vChart(e) {
+  const v = e.vg; const f = v.fair; const n = f.length; const S = e._tm || null;
+  const p = (e.w || []).slice(-n).map((x, i) => i === n - 1 && e.price ? e.price : x);
+  if (p.length !== n) return '';
+  const hi = f.map(x => x[1] * Math.exp(v.sd)), lo = f.map(x => x[1] * Math.exp(-v.sd));
+  const all = [...p, ...hi, ...lo]; const mx = Math.max(...all) * 1.03, mn = Math.min(...all) * 0.97;
+  const X = i => (i / (n - 1) * 800).toFixed(1), Yv = y => (300 - (y - mn) / (mx - mn) * 285).toFixed(1);
+  const line = a => a.map((y, i) => `${i ? 'L' : 'M'}${X(i)},${Yv(y)}`).join('');
+  const band = hi.map((y, i) => `${i ? 'L' : 'M'}${X(i)},${Yv(y)}`).join('') + lo.map((y, i) => `L${X(n - 1 - i)},${Yv(lo[n - 1 - i])}`).join('') + 'Z';
+  const ticks = []; for (let k = 0; k < 5; k++) { const val = mn + (mx - mn) * (k + 0.5) / 5; ticks.push(`<text x="4" y="${(+Yv(val) - 4)}" class="vax">$${val >= 100 ? val.toFixed(0) : val.toFixed(2)}</text><line x1="0" x2="800" y1="${Yv(val)}" y2="${Yv(val)}" stroke="#EEF2EF"/>`); }
+  const yrs = []; let ly = null; f.forEach(([t], i) => { const y = new Date(t * 1000).getUTCFullYear(); if (y !== ly) { if (ly !== null) yrs.push(`<text x="${X(i)}" y="316" class="vax" text-anchor="middle">${y}</text>`); ly = y; } });
+  const data = { t: f.map(x => x[0]), p: p.map(x => +x.toFixed(2)), f: f.map(x => x[1]) };
+  return `<div class="vch" data-vc='${JSON.stringify(data)}'><svg viewBox="0 0 800 322" preserveAspectRatio="none" role="img" aria-label="${e.s} price vs. fair value line">${ticks.join('')}<path d="${band}" fill="rgba(32,178,107,.12)"/><path d="${line(f.map(x => x[1]))}" fill="none" stroke="#13804A" stroke-width="2" stroke-dasharray="6 4"/><path d="${line(p)}" fill="none" stroke="#0F1A14" stroke-width="2" stroke-linejoin="round"/>${yrs.join('')}</svg><div class="vln"></div><div class="vtip"></div></div>
+<div class="vleg"><span><i style="background:#0F1A14"></i>Price</span><span><i style="background:#13804A"></i>Fair value line (total return trend)</span><span><i style="background:rgba(32,178,107,.25)"></i>Normal range (±1 standard deviation)</span></div>`;
+}
+const vGauge = v => { const a = -90 + v.score / 100 * 180; return `<div class="vgauge"><svg viewBox="0 0 220 124"><defs><linearGradient id="vgg" x1="0" x2="1"><stop offset="0" stop-color="#D9381E"/><stop offset=".5" stop-color="#E8B931"/><stop offset="1" stop-color="#13804A"/></linearGradient></defs><path d="M20 112 A90 90 0 0 1 200 112" fill="none" stroke="url(#vgg)" stroke-width="16" stroke-linecap="round"/><g transform="rotate(${a.toFixed(1)} 110 112)"><line x1="110" y1="112" x2="110" y2="36" stroke="#0F1A14" stroke-width="4" stroke-linecap="round"/></g><circle cx="110" cy="112" r="8" fill="#0F1A14"/></svg><b>${v.score.toFixed(0)}</b><small>Value score</small></div>`; };
+const VMETHOD = `<h2>How the Value Gauge works</h2><p>There is no single “right” price for an ETF, so we look at it from several angles and blend them into one 0 to 100 score. Higher means the fund looks cheaper than usual; lower means it looks pricey. Every input is recalculated after each trading day.</p>
+<ul><li><b>Total return trend line (28%)</b>: we fit a growth line through five years of total return (dividends reinvested) and measure how far today sits from it, in standard deviations. This is our version of a fair value line: the price the fund “should” be at if it kept its long-run pace.</li><li><b>Yield vs. its own history (up to 18%)</b>: for income funds, a yield well above its usual level often means the price is depressed, as long as the payout holds.</li><li><b>Holdings P/E (up to 16%)</b>: what the stocks inside the fund cost per dollar of earnings, compared with the fund's category today and with our own readings over time. We save a P/E snapshot for every fund each week, so this history gets deeper every month.</li><li><b>Underlying market (8 to 16%)</b>: a covered call fund on the Nasdaq-100 can't really be “cheap” if the Nasdaq-100 itself is stretched, so we fold in the reading of the index fund it tracks.</li><li><b>200-day average (10%)</b>, <b>5-year price range (8%)</b>, <b>52-week range (6%)</b> and <b>14-week RSI momentum (5%)</b>.</li></ul>
+<p>The <b>fair value estimate</b> averages the trend line price, the average-yield price (yearly payout divided by the fund's normal yield) and the 200-day average. Weights are rescaled when an input isn't available.</p>
+<p><b>A low price is not automatically a bargain.</b> Funds that pay out more than they earn can drift lower for years, and a stretched market can stay stretched. Use this as one input, not a signal to buy or sell.</p>`;
+{
+  for (const e of VALUED) {
+    const T = e.s, tl = T.toLowerCase(), v = e.vg, cn = CAT_NAME[e.c];
+    const u = v.und ? BY[v.und] : null;
+    const peers = VALUED.filter(x => x.c === e.c && x.s !== T && (x.aum || 0) > 2e8).sort((a, b) => (b.aum || 0) - (a.aum || 0)).slice(0, 8);
+    const summary = `${T} scores ${v.score.toFixed(0)} out of 100 on our Value Gauge, which puts it in the “${v.label.toLowerCase()}” zone. At ${money(e.price)}, it trades ${Math.abs(v.dev).toFixed(1)}% ${v.dev >= 0 ? 'above' : 'below'} its total return trend line, which has grown about ${v.rate.toFixed(1)}% a year. Our blended fair value estimate is ${money(v.fv)}, ${Math.abs(v.up).toFixed(1)}% ${v.up >= 0 ? 'above' : 'below'} today's price.`;
+    const faq = [[`Is ${T} undervalued right now?`, summary], [`What is ${T}'s fair value?`, `Our estimates for ${T}: ${v.est.map(([k, x]) => `${k.toLowerCase()} ${money(x)}`).join(', ')}. The blended fair value is ${money(v.fv)}, with a normal trading range of about ${money(v.lo)} to ${money(v.hi)}.`], [`Is this a buy or sell signal?`, `No. The Value Gauge compares today's price with ${T}'s own history and its market. It is educational, not financial advice, and data may be delayed or inaccurate.`]];
+    const ld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: 'ETF Value Tool', item: SITE + '/value' }, { '@type': 'ListItem', position: 3, name: T, item: `${SITE}/value/${tl}` }] }]);
+    const comps = v.comps.slice().sort((a, b) => b.weight - a.weight);
+    write(`value/${tl}/index.html`, page({ title: `Is ${T} Undervalued? ${T} Fair Value & Valuation (${UPD.replace(/ \d+,/, '')})`, desc: `${T} fair value estimate ${money(v.fv)} vs. price ${money(e.price)}. Value score ${v.score.toFixed(0)}/100 (${v.label.toLowerCase()}), trend line, yield history, P/E and more. Updated daily.`, canon: `/value/${tl}`, ld },
+`<div class="hero">${blobs('a')}${nav()}<div class="w"><div class="crumb"><a href="/">Home</a> › <a href="/value">ETF Value Tool</a> › ${T}</div>
+<div class="vhero"><div><div class="fh" style="margin:0"><div class="t"><div class="lgo" style="--ic:${icol(e.i)}">${T}</div><div><h1>Is ${T} fairly priced?</h1><div class="nm">${esc(e.name)} · ${money(e.price)}</div></div></div></div>
+<p class="vsum">${summary}</p><div class="pills" style="margin-top:14px">${vgChip(v)}<a href="/etf/${tl}">Full ${T} page</a><a href="/compare?t=${T}${peers[0] ? ',' + peers[0].s : ''}">Compare</a></div></div>${vGauge(v)}</div>
+<div class="msrch vs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input data-search="value" placeholder="Check another ETF…" aria-label="Check another ETF"></div></div></div>
+<div class="w">${DISC}
+<div class="vkp"><div><small>Price</small><b>${money(e.price)}</b></div><div><small>Fair value estimate</small><b>${money(v.fv)}</b></div><div><small>Upside to fair value</small><b class="${cls(v.up)}">${pct(v.up)}</b></div><div><small>Normal range</small><b>${money(v.lo)} – ${money(v.hi)}</b></div></div>
+<div class="card" style="margin-top:22px"><div class="sh2"><h3>Price vs. fair value line</h3><span style="color:#8A948E;font-size:12.5px">5 years, weekly</span></div>${vChart(e)}<p class="fine">The green dashed line is the price ${T} would trade at if its total return (with dividends reinvested) sat exactly on its long-run trend. When the black price line is below it, the fund is behind its usual pace; above it, ahead.</p></div>
+<div class="vgrid"><div class="card"><h3>What goes into the score</h3><div class="vcomp">${comps.map(c => `<div><div><b>${c.label}</b><small>${c.detail}</small></div><span class="hb"><i style="width:${c.score.toFixed(0)}%;background:${c.score >= 56 ? '#13804A' : c.score >= 45 ? '#E8B931' : '#D9381E'}"></i></span><em>${c.score.toFixed(0)}</em></div>`).join('')}</div><p class="fine">Each row is scored 0 to 100, where higher means cheaper than usual. Bigger weights are listed first.</p></div>
+<div class="card"><h3>Fair value estimates</h3><div class="rows">${v.est.map(([k, x]) => `<div><span>${k}</span><b>${money(x)} <small class="${cls(x / e.price - 1)}">${pct((x / e.price - 1) * 100)}</small></b></div>`).join('')}<div><span><b>Blended estimate</b></span><b>${money(v.fv)}</b></div></div>
+<h4 style="margin:20px 0 8px">Key readings</h4><div class="rows"><div><span>Trend growth rate</span><b>${v.rate.toFixed(1)}% / yr</b></div><div><span>vs. trend line</span><b>${pct(v.dev)}</b></div>${v.ma ? `<div><span>200-day average</span><b>${money(v.ma)} (${pct(v.dma)})</b></div>` : ''}<div><span>52-week range</span><b>${money(v.lo52)} – ${money(v.hi52)}</b></div>${v.yAvg ? `<div><span>Yield now vs. usual</span><b>${e.y.toFixed(2)}% vs. ${v.yAvg.toFixed(2)}%</b></div>` : ''}${v.pe ? `<div><span>Holdings P/E</span><b>${v.pe.toFixed(1)}x${CAT_PE[e.c] ? ` (category ${CAT_PE[e.c].toFixed(1)}x)` : ''}</b></div>` : ''}${v.rsi != null ? `<div><span>14-week RSI</span><b>${v.rsi.toFixed(0)}</b></div>` : ''}</div></div></div>
+${u && u.vg ? `<div class="card" style="margin-top:22px"><h3>What about the market underneath?</h3><div class="prose"><p>${T} ${e.c === 'option-income' ? 'sells options on' : 'mostly tracks the same market as'} <a href="/value/${u.s.toLowerCase()}"><b>${u.s}</b></a>. A fund can look cheap against its own past while the market under it is expensive, so check both. ${u.s} currently scores <b>${u.vg.score.toFixed(0)}</b> (${u.vg.label.toLowerCase()}), ${Math.abs(u.vg.dev).toFixed(1)}% ${u.vg.dev >= 0 ? 'above' : 'below'} its own trend line.${e.c === 'option-income' && v.score - u.vg.score > 12 ? ` ${T} looks cheaper than its underlying, which often happens when an income fund's price has slid from paying out more than the index gained. That can be a real discount or a sign of price decay, so look at the total return table on the <a href="/etf/${tl}#returns">${T} page</a>.` : ''}</p></div></div>` : ''}
+<div class="card" style="margin-top:22px" id="vfc" data-f='${JSON.stringify({ p: e.price, fv: +v.fv.toFixed(2) })}'><h3>What-if forecast</h3><p style="color:#56625B;font-size:14px;margin:4px 0 16px">Pick a yearly growth rate and a time frame. Optionally assume the price drifts back to today's fair value estimate along the way. This is math on your assumptions, not a prediction.</p>
+<div class="vfin"><label>Starting amount<input id="vfa" type="number" value="10000" min="100" step="100"></label><label>Growth rate <b id="vfgv"></b><input id="vfg" type="range" min="-10" max="25" step="0.5" value="${Math.max(-10, Math.min(10, v.rate)).toFixed(1)}"></label><label>Time frame <b id="vfyv"></b><input id="vfy" type="range" min="1" max="10" step="1" value="5"></label><label class="ck"><input id="vfr" type="checkbox" checked> Price returns to fair value</label></div>
+<div class="pills" style="margin:10px 0 0"><button class="b2" data-g="${v.rate.toFixed(1)}" type="button">${T}'s trend (${v.rate.toFixed(1)}%)</button>${u && u.vg ? `<button class="b2" data-g="${u.vg.rate.toFixed(1)}" type="button">${u.s}'s trend (${u.vg.rate.toFixed(1)}%)</button>` : ''}<button class="b2" data-g="7" type="button">Conservative 7%</button></div>
+<div class="kp" id="vfo" style="margin-top:16px"></div><svg viewBox="0 0 600 190" preserveAspectRatio="none" style="width:100%;height:160px;margin-top:10px"></svg></div>
+${peers.length ? `<div class="card" style="margin-top:22px"><h3>How similar ${cn} ETFs look today</h3><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">ETF</th><th>Value score</th><th>Reading</th><th class="hm">vs. trend</th><th class="hm">Fair value</th></tr></thead><tbody>${[e, ...peers].map(x => `<tr${x === e ? ' style="background:#F2FBF6"' : ''}>${tkCell(x).replace(`/etf/${x.s.toLowerCase()}`, `/value/${x.s.toLowerCase()}`)}<td><b>${x.vg.score.toFixed(0)}</b></td><td>${vgChip(x.vg)}</td><td class="hm">${pct(x.vg.dev)}</td><td class="hm">${money(x.vg.fv)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+<div class="card prose" style="margin-top:22px">${VMETHOD}</div>
+<div class="card faq" style="margin-top:22px"><h3>${T} valuation FAQ</h3>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div>`));
+  }
+  // hub
+  const bigV = VALUED.filter(e => (e.aum || 0) >= 1e9 && noLev(e));
+  const vrow = e => `<tr onclick="location.href='/value/${e.s.toLowerCase()}'" style="cursor:pointer">${tkCell(e).replace(`/etf/${e.s.toLowerCase()}`, `/value/${e.s.toLowerCase()}`)}<td><b>${e.vg.score.toFixed(0)}</b></td><td class="hm">${vgChip(e.vg)}</td><td>${money(e.price)}</td><td class="hm">${money(e.vg.fv)}</td><td class="${cls(e.vg.dev)}">${pct(e.vg.dev)}</td></tr>`;
+  const vhead = '<thead><tr><th style="text-align:left">ETF</th><th>Score</th><th class="hm">Reading</th><th>Price</th><th class="hm">Fair value</th><th>vs. trend</th></tr></thead>';
+  const tbl = (h, sub, a) => `<div class="card" style="margin-top:22px"><div class="sh2"><h2 style="font-size:22px">${h}</h2><span style="color:#8A948E;font-size:13px">${sub}</span></div><div class="tbw"><table class="t">${vhead}<tbody>${a.map(vrow).join('')}</tbody></table></div></div>`;
+  const mk = ['SPY', 'QQQ', 'IWM', 'VXUS', 'AGG', 'VNQ', 'GLD', 'IBIT'].filter(t => BY[t] && BY[t].vg).map(t => BY[t]);
+  const disc = bigV.slice().sort((a, b) => b.vg.score - a.vg.score);
+  write('value/index.html', page({ title: 'ETF Value Tool: Is Your ETF Undervalued? Fair Value for Every ETF', desc: `Type any ETF and see if it looks cheap, fair or expensive today. Fair value line, value score, yield history, P/E and a what-if forecast for ${VALUED.length.toLocaleString()} ETFs, updated daily.`, canon: '/value' },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › ETF Value Tool</div><h1>Is your ETF fairly priced?</h1><p>Type any ETF to see where today's price sits against its own fair value line, its usual yield, what its holdings cost and the market underneath it. ${VALUED.length.toLocaleString()} ETFs, recalculated every trading day.</p>
+<div class="msrch vs big"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input data-search="value" placeholder="Try QQQI, SCHD, VOO…" aria-label="Search an ETF to value" autofocus></div>
+<div class="pills" style="margin-top:14px">${['QQQI', 'SCHD', 'VOO', 'JEPI', 'QQQ', 'SPYI', 'VIG', 'JEPQ'].filter(t => BY[t] && BY[t].vg).map(t => `<a href="/value/${t.toLowerCase()}">${t}</a>`).join('')}</div></div></div>
+<div class="w">${DISC}
+<div class="sec" style="margin-top:26px"><div class="sh2"><h2>Market check</h2><span style="color:#8A948E;font-size:13px">Where the big index funds sit today</span></div><div class="mkv">${mk.map(e => `<a href="/value/${e.s.toLowerCase()}"><b>${e.s}</b><small>${esc(CAT_NAME[e.c])}</small><div class="vgbar sm"><i style="left:${e.vg.score.toFixed(1)}%"></i></div>${vgChip(e.vg)}<em>${pct(e.vg.dev)} vs. trend</em></a>`).join('')}</div></div>
+${tbl('Big ETFs that look most discounted', 'Over $1B in assets', disc.slice(0, 20))}
+${tbl('Income ETFs trading below their usual price', 'Yield over 4%, over $1B', disc.filter(e => e.y >= 4).slice(0, 15))}
+${tbl('Big ETFs that look most stretched', 'Over $1B in assets', disc.slice(-15).reverse())}
+<div class="card prose" style="margin-top:22px">${VMETHOD}</div></div>`));
+}
+
+
+/* ---------------- standalone "best of" theme pages (/best) ---------------- */
+for (const th of THEME_PAGES) {
+  const { a } = th; const top = a.slice(0, 3); const yr = UPDATED.getFullYear();
+  const t5 = e => { const r = prOf(e).find(x => x.k === '5Y') || prOf(e).find(x => x.k === '3Y'); return r ? r.ann : null; };
+  const t1 = e => { const r = prOf(e).find(x => x.k === '1Y'); return r ? r.tr : null; };
+  const rel = THEME_PAGES.filter(x => x.slug !== th.slug).slice(0, 40).sort(() => 0).filter((x, i) => (i + th.slug.length) % 3 === 0).slice(0, 8);
+  const faq = [[`What is the best ${th.name.replace(/ETFs?$/, 'ETF').trim()} right now?`, `By this week's EverythingETFs Grade, the top-rated pick is ${top[0].s} (${esc(top[0].name)})${top[0].g ? `, graded ${top[0].g}` : ''}, followed by ${top.slice(1).map(e => e.s).join(' and ')}. Rankings update every week as returns, yields and fees change.`], [`How do you rank ${th.name.toLowerCase()}?`, `We rank by the EverythingETFs Grade, which blends performance against a benchmark, income quality, downside risk, cost, tax efficiency, liquidity and size. Leveraged funds and funds under $30 million are left out.`], [`Is this financial advice?`, `No. These lists are educational and built from public data that may be delayed or inaccurate. Always check the issuer's website and your own situation before investing.`]];
+  const ld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'ItemList', name: `Best ${th.name} (${yr})`, itemListElement: a.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/etf/${e.s.toLowerCase()}`, name: `${e.s}: ${e.name}` })) }, { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, x]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: x } })) }, { '@context': 'https://schema.org', '@type': 'Article', headline: `Best ${th.name} for ${yr}`, author: { '@type': 'Person', name: 'Benjie', url: SITE + '/about' }, dateModified: UPDATED.toISOString(), publisher: { '@type': 'Organization', name: 'EverythingETFs' } }]);
+  write(`best/${th.slug}/index.html`, page({ title: `Best ${th.name} for ${yr}: ${a.length} Funds Ranked (Updated ${UPD.replace(/, \d+$/, '')})`, desc: `${th.intro} Ranked by grade with total returns, yields, fees and value readings, plus my personal take. Updated daily.`.slice(0, 300), canon: `/best/${th.slug}`, ld },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/best">Best ETFs</a> › ${th.name}</div><span class="lbadge">Live list · updated ${UPD}</span><h1>The best ${th.name} for ${yr}</h1><p>${th.intro}</p></div></div>
+<div class="w">${DISC}
+<div class="card take" style="margin-top:22px"><div class="btake" style="margin:0"><b>My take</b><p>${th.take}</p><small>By Benjie · personal opinion, not financial advice</small></div></div>
+<div class="tpk">${top.map((e, i) => `<a class="card" href="/etf/${e.s.toLowerCase()}"><span class="tpn">#${i + 1}</span><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:22px">$${e.s}</b><small style="display:block;color:#56625B">${esc(e.name)}</small></div>${e.g ? `<span class="hgr ${gcl(e.g)}" style="margin:0">${e.g}</span>` : ''}</div><div class="kp" style="margin-top:14px"><div><small>5Y / yr</small><b class="${cls(t5(e))}">${pct(t5(e))}</b></div><div><small>Yield</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b></div><div><small>Fee</small><b>${e.er != null ? (+e.er).toFixed(2) + '%' : '—'}</b></div></div><p style="font-size:13.5px;color:#2B3730;margin-top:12px;line-height:1.5">${(insights(e)[0] || '').replace(/<[^>]+>/g, '')}</p></a>`).join('')}</div>
+<div class="card" style="margin-top:22px"><div class="sh2"><h2 style="font-size:22px">All ${a.length}, ranked</h2><span style="color:#8A948E;font-size:13px">Total return includes dividends</span></div><div class="tbw"><table class="t" data-sort><thead><tr><th style="text-align:left">#</th><th style="text-align:left">ETF</th><th>Grade</th><th>1Y</th><th class="hm">5Y / yr</th><th>Yield</th><th class="hm">Fee</th><th class="hm">Assets</th><th class="hm">Value</th></tr></thead><tbody>${a.map((e, i) => `<tr><td style="text-align:left;color:#8A948E">${i + 1}</td>${tkCell(e)}${grCell(e)}<td class="${cls(t1(e))}">${pct(t1(e))}</td><td class="hm ${cls(t5(e))}">${pct(t5(e))}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm">${e.er != null ? (+e.er).toFixed(2) + '%' : '—'}</td><td class="hm">${e.aum ? bigMoney(e.aum) : '—'}</td><td class="hm">${e.vg ? `<a href="/value/${e.s.toLowerCase()}">${vgChip(e.vg)}</a>` : '—'}</td></tr>`).join('')}</tbody></table></div></div>
+<div class="card prose" style="margin-top:22px"><h2>What I'd watch</h2><p>${th.watch}</p><p>Want to check if any of these look cheap or pricey today? Run it through the <a href="/value">ETF Value Tool</a>, or line a few up in <a href="/compare?t=${top.map(e => e.s).join(',')}">Compare</a>.</p></div>
+${nlInline()}
+<div class="card faq" style="margin-top:22px"><h3>FAQ</h3>${faq.map(([q, x]) => `<details><summary>${q}</summary><p>${x}</p></details>`).join('')}</div>
+<div class="sec"><div class="sh2"><h2>More lists</h2><a href="/best">All lists →</a></div><div class="pills">${THEME_PAGES.filter(x => x.slug !== th.slug).map(x => `<a href="/best/${x.slug}">${x.name}</a>`).join('')}</div></div></div>`));
+}
+write('best/index.html', page({ title: `Best ETFs by Theme: ${THEME_PAGES.length} Ranked Lists (${UPDATED.getFullYear()})`, desc: `Ranked lists of the best dividend, growth, high-yield, AI, robotics, space, semiconductor, bond and more ETFs, with my personal take on each. Updated daily.`, canon: '/best' },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Best ETFs</div><h1>The best ETFs, by theme</h1><p>${THEME_PAGES.length} hand-picked themes, each ranked by our weekly grade and updated every trading day, with my honest take on what matters in each one.</p></div></div>
+<div class="w">${DISC}<div class="bgrid">${THEME_PAGES.map(th => `<a href="/best/${th.slug}" class="card"><b>${th.name}</b><p>${th.intro}</p><div class="bmini">${th.a.slice(0, 3).map(e => `<span>$${e.s}${e.g ? ` <em class="${gcl(e.g)}">${e.g}</em>` : ''}</span>`).join('')}</div></a>`).join('')}</div></div>`));
 
 /* ---------------- static pages ---------------- */
 function simple(rel, title, desc, h1, lede, body) {
@@ -681,7 +895,7 @@ write('404.html', page({ title: 'Page not found | EverythingETFs', desc: 'Page n
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 write('CNAME', 'everythingetfs.com\n');
 const today = new Date().toISOString().slice(0, 10);
-const urls = ['/', '/etfs', '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/blog', '/watchlist', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
+const urls = ['/', '/etfs', '/best', ...THEME_PAGES.map(t => '/best/' + t.slug), '/value', ...VALUED.map(e => '/value/' + e.s.toLowerCase()), '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/blog', '/watchlist', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 fs.mkdirSync(OUT + '/assets', { recursive: true });
 fs.cpSync('assets', OUT + '/assets', { recursive: true });

@@ -231,10 +231,34 @@ async function main() {
   await Promise.all(Array.from({ length: 4 }, mworker));
   console.log('since-inception history', Object.keys(MX).length);
 
+  // top 10 holdings + sector mix (Yahoo quoteSummary), biggest funds first, each refreshed about weekly
+  const HD = {};
+  const crumb2 = await crumbFor();
+  if (crumb2) {
+    const hq = list.map(e => ({ e, aum: (Q[e.s]?.aum) || prev[e.s]?.aum || 0, ht: prev[e.s]?.hold?.t || 0 }))
+      .filter(x => process.env.HOLD_FORCE || Date.now() / 1000 - x.ht > 6.5 * 86400).sort((a, b) => b.aum - a.aum).slice(0, +process.env.HOLD_MAX || 1200);
+    async function hworker() {
+      while (hq.length && Date.now() - T0 < BUDGET + 9 * 60000) {
+        const { e } = hq.shift();
+        const j = await get(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${e.s}?modules=topHoldings&crumb=${encodeURIComponent(crumb2)}`, 2, true);
+        const th = j?.quoteSummary?.result?.[0]?.topHoldings;
+        if (!th) { HD[e.s] = { t: Math.floor(Date.now() / 1000), top: [] }; continue; }
+        const top = (th.holdings || []).slice(0, 10).map(h => [h.symbol || '', (h.holdingName || '').slice(0, 60), +((h.holdingPercent?.raw || 0) * 100).toFixed(2)]);
+        const sec = {}; for (const o of th.sectorWeightings || []) for (const [k, v] of Object.entries(o)) if (v?.raw > 0.001) sec[k] = +(v.raw * 100).toFixed(1);
+        HD[e.s] = { t: Math.floor(Date.now() / 1000), top, sec, st: th.stockPosition?.raw != null ? +(th.stockPosition.raw * 100).toFixed(1) : undefined, bd: th.bondPosition?.raw != null ? +(th.bondPosition.raw * 100).toFixed(1) : undefined };
+        const eq = th.equityHoldings || {}; const r2 = v => v?.raw > 0.0005 && v.raw < 5 ? +(1 / v.raw).toFixed(2) : undefined; // Yahoo reports these ratios inverted (earnings yield etc.)
+        Object.assign(HD[e.s], { pe: r2(eq.priceToEarnings), pb: r2(eq.priceToBook), ps: r2(eq.priceToSales), pcf: r2(eq.priceToCashflow), });
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, hworker));
+  }
+  console.log('holdings refreshed', Object.keys(HD).length);
+
   const res = list.map(e => {
     const p = prev[e.s] || {};
     const x = { ...p, ...e, ...(H[e.s] || {}) };
     if (MX[e.s]) x.mx = MX[e.s];
+    if (HD[e.s]) { x.hold = HD[e.s]; if (HD[e.s].pe) { const ph = (p.peh || []).filter(r => r[0] < HD[e.s].t - 5 * 86400); ph.push([HD[e.s].t, HD[e.s].pe]); x.peh = ph.slice(-260); } }
     const qq = Q[e.s];
     if (qq) for (const [k, v] of Object.entries(qq)) if (v !== undefined) x[k] = v;
     else if (H[e.s] && !qq) { /* chart meta price already applied */ }
