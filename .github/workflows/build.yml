@@ -36,6 +36,7 @@ jobs:
         run: node scripts/fetch-data.mjs
         env:
           DATA_POINTER: 1qKgmVk41lCjkUdp1rmPlYH1nJEq-aHG2q-UMvShy_8g
+          BLOG_POINTER: 1h5dYZ6Xw6MyKbRjod1EtdJqojvZDSkC0UVIcy18WQ54
       - name: Build site
         run: node scripts/build.mjs
         env:
