@@ -1,0 +1,335 @@
+[
+{
+"slug": "dividend-etfs",
+"name": "Dividend ETFs",
+"q": {
+"cat": [
+"dividend"
+]
+},
+"intro": "Dividend ETFs own companies that share their profits with you in cash. The best ones pair a healthy yield with payouts that rise over time.",
+"take": "This is the bucket I've leaned on the most over the last decade. I want a fund that raises its payout most years and still keeps up on total return. A 3% yield that grows 8% a year beats a flat 6% yield over the long run more often than people expect.",
+"watch": "Watch the dividend growth rate and the 5-year total return together. A high yield with a shrinking share price is a warning sign, not a bonus."
+},
+{
+"slug": "high-yield-etfs",
+"name": "High-Yield ETFs",
+"q": {
+"minY": 6,
+"noCats": [
+"leveraged"
+],
+"minPay": 4
+},
+"intro": "These ETFs pay 6% or more a year. Some do it with bonds, some with covered calls and some with high-dividend stocks.",
+"take": "I like high yield, but only the safe kind. My test is simple: did the fund keep its share price roughly intact while paying out? If the price has been cut in half over five years, that big yield was mostly your own money coming back.",
+"watch": "Sort by total return, not yield. The funds near the top here are the ones that paid big without bleeding the price."
+},
+{
+"slug": "growth-etfs",
+"name": "Growth ETFs",
+"q": {
+"cat": [
+"growth"
+]
+},
+"intro": "Growth ETFs focus on companies growing sales and earnings faster than the market, which usually means more tech and fewer old-economy names.",
+"take": "Growth is where I want my long-term money compounding. I don't need income from these, I need them to beat the S&P 500 over five years or more, and a low fee helps that math every single year.",
+"watch": "Compare each fund's 5-year total return with $VOO. Plenty of growth funds charge more and still lag the plain index."
+},
+{
+"slug": "covered-call-etfs",
+"name": "Covered Call ETFs",
+"q": {
+"cat": [
+"option-income"
+]
+},
+"intro": "Covered call ETFs sell options on the stocks or index they hold and pass the option income to you, which is why their yields are so high.",
+"take": "I own a few of these, and I'm picky. The newer Nasdaq-based funds have done a much better job keeping their price than the first generation did. I always line them up against $QQQ or $SPY on total return before I trust the yield.",
+"watch": "Look at the price-only return column. Flat or rising is great. A steady slide means the fund is paying out more than it earns."
+},
+{
+"slug": "monthly-dividend-etfs-ranked",
+"name": "Monthly Dividend ETFs",
+"q": {
+"minPay": 10,
+"maxPay": 14,
+"noCats": [
+"leveraged"
+]
+},
+"intro": "Monthly payers send cash every month, which makes budgeting around your dividends a lot easier.",
+"take": "Monthly income is great for paying bills, and I love seeing a deposit every month. But the payment schedule doesn't change the total you earn, so I still pick on quality first and frequency second.",
+"watch": "Check whether the monthly amount is steady or bounces around. Funds with steady checks are easier to plan around."
+},
+{
+"slug": "space-etfs",
+"name": "Space ETFs",
+"q": {
+"re": "\\bspace\\b|aerospace|satellite|ufo"
+},
+"intro": "Space ETFs hold rocket makers, satellite operators and the defense contractors behind them.",
+"take": "Space is one of the themes I find most exciting long term. Launch costs keep falling and satellite networks keep growing. It's still a small, bumpy corner of the market, so I size it like a growth bet, not a core holding.",
+"watch": "Check the top holdings. Many space funds are really aerospace and defense funds with a few satellite names mixed in."
+},
+{
+"slug": "robotics-etfs",
+"name": "Robotics & Automation ETFs",
+"q": {
+"re": "robot|automation|humanoid"
+},
+"intro": "Robotics ETFs own the companies building industrial robots, automation software and, more and more, humanoid robots.",
+"take": "I think robotics and humanoids are going to be a huge story over the next decade. The funds differ a lot though, some are heavy in Japanese industrial names and some are mostly U.S. chipmakers. Read the holdings before you pick one.",
+"watch": "Compare fees and the 5-year record against a plain tech fund. If a robotics fund can't beat $QQQ, the theme isn't paying you."
+},
+{
+"slug": "ai-etfs",
+"name": "AI ETFs",
+"q": {
+"re": "artificial intelligence|\\bai\\b|machine learning"
+},
+"intro": "AI ETFs hold the chipmakers, cloud companies and software firms building and selling artificial intelligence.",
+"take": "AI is the biggest growth story I've seen in my investing life. Most AI funds end up owning the same mega-cap names you already get in $QQQ, so I look hard at what's actually different about each one and what it costs.",
+"watch": "Check overlap with the Nasdaq-100. If the top 10 look the same as $QQQ, you may be paying more for the same thing."
+},
+{
+"slug": "semiconductor-etfs",
+"name": "Semiconductor ETFs",
+"q": {
+"re": "semiconductor|\\bchip"
+},
+"intro": "Semiconductor ETFs own the companies that design and make computer chips, from GPUs to memory to the machines that make chips.",
+"take": "Chips power everything from phones to AI data centers, and they've been some of the best long-term performers in the market. They also fall hard in downturns, so I only add them when I'm ready to sit through a 40% drop.",
+"watch": "Look at the worst drop and how concentrated the top holdings are. Some funds are 20% or more in a single company."
+},
+{
+"slug": "bitcoin-etfs",
+"name": "Bitcoin & Crypto ETFs",
+"q": {
+"cat": [
+"crypto"
+]
+},
+"intro": "Crypto ETFs hold bitcoin, ether or crypto-related stocks inside a normal brokerage account.",
+"take": "If you want crypto exposure, spot ETFs are the simplest way I know to do it. Many of them hold the exact same thing, so the fee is the main difference, and I keep any crypto as a small slice.",
+"watch": "Compare expense ratios. Two funds holding the same bitcoin should have nearly the same return before fees."
+},
+{
+"slug": "bond-etfs",
+"name": "Bond ETFs",
+"q": {
+"cat": [
+"bonds"
+]
+},
+"intro": "Bond ETFs hold government, corporate or municipal debt and pay out the interest, usually monthly.",
+"take": "Bonds aren't exciting, but a good bond fund keeps money stable and paid while stocks swing. I lean toward short and intermediate funds with low fees and keep it boring on purpose.",
+"watch": "Compare the yield with the price swings. A much higher yield usually means more credit risk or more interest rate risk."
+},
+{
+"slug": "international-etfs",
+"name": "International ETFs",
+"q": {
+"cat": [
+"international"
+]
+},
+"intro": "International ETFs hold companies based outside the U.S., in developed markets, emerging markets or both.",
+"take": "I keep most of my money in the U.S., but I like having some international exposure for diversification. I stick with cheap, broad funds and don't try to guess which country wins next.",
+"watch": "Check the 5-year return against $VXUS. Expensive single-country funds rarely earn their fee."
+},
+{
+"slug": "reit-etfs",
+"name": "REIT & Real Estate ETFs",
+"q": {
+"cat": [
+"real-estate"
+]
+},
+"intro": "Real estate ETFs own REITs, companies that hold apartments, warehouses, cell towers and data centers and pay out most of their income.",
+"take": "REITs are a nice income piece without the hassle of being a landlord. They move a lot with interest rates though, so I look at the long-term record, not one good year.",
+"watch": "Most REIT dividends are taxed as ordinary income, so these often fit better in an IRA."
+},
+{
+"slug": "sp-500-etfs",
+"name": "S&P 500 ETFs",
+"q": {
+"re": "s&p 500|s&amp;p 500",
+"cat": [
+"core"
+]
+},
+"intro": "S&P 500 ETFs hold the 500 largest U.S. companies, the benchmark nearly every fund is measured against.",
+"take": "If I could own only one fund, it would be an S&P 500 index fund. It's cheap, diversified and has beaten most professional managers over long periods. Between the big ones, the fee and trading cost are the real difference.",
+"watch": "Look at the expense ratio first. The big S&P 500 funds hold the same stocks, so cost decides who comes out ahead."
+},
+{
+"slug": "nasdaq-100-etfs",
+"name": "Nasdaq-100 ETFs",
+"q": {
+"re": "nasdaq|qqq",
+"noCats": [
+"leveraged",
+"option-income"
+]
+},
+"intro": "Nasdaq-100 ETFs hold the 100 largest non-financial companies on the Nasdaq, which is heavy in big tech.",
+"take": "The Nasdaq-100 has been one of the best long-term growth engines in the market, and it's a big part of how I think about growth. $QQQM and $QQQ hold the same stocks, so the cheaper one usually makes sense for buy-and-hold investors.",
+"watch": "Compare fees and watch tech concentration. The top 10 names can be about half the fund."
+},
+{
+"slug": "cybersecurity-etfs",
+"name": "Cybersecurity ETFs",
+"q": {
+"re": "cyber|security"
+},
+"intro": "Cybersecurity ETFs own the software companies that protect networks, clouds and data.",
+"take": "Every company has to spend on security no matter what the economy does, which I like. These funds are still tech funds though, so expect big swings.",
+"watch": "Compare the long-term return with $QQQ and check how many holdings are actually security companies."
+},
+{
+"slug": "clean-energy-etfs",
+"name": "Clean Energy ETFs",
+"q": {
+"re": "clean energy|solar|renewable|wind|hydrogen|lithium|battery"
+},
+"intro": "Clean energy ETFs hold solar, wind, battery and hydrogen companies.",
+"take": "I like the long-term idea, but the numbers have been rough for years. This is one theme where I'd want to see the 5-year record before getting excited.",
+"watch": "Look at the worst drop and recovery. Several of these funds are still far below their highs."
+},
+{
+"slug": "gold-etfs",
+"name": "Gold & Precious Metals ETFs",
+"q": {
+"re": "gold|silver|precious"
+},
+"intro": "Gold ETFs hold physical metal in a vault or the stocks of mining companies.",
+"take": "Gold doesn't pay a dividend, so it's not a core holding for me, but it can steady a portfolio when stocks get ugly. Physically backed funds with low fees are the simplest way to own it.",
+"watch": "Know which kind you own. Miners swing much more than the metal itself."
+},
+{
+"slug": "healthcare-etfs",
+"name": "Health Care ETFs",
+"q": {
+"re": "health ?care|biotech|pharma|medical"
+},
+"intro": "Health care ETFs own drugmakers, biotech firms, insurers and medical device companies.",
+"take": "Health care is a defensive sector I like owning through thick and thin, since people need medicine in any economy. Biotech is a different animal, much more volatile.",
+"watch": "Separate broad health care funds from biotech funds. Their risk levels are very different."
+},
+{
+"slug": "energy-etfs",
+"name": "Energy ETFs",
+"q": {
+"re": "energy|oil|gas|mlp|pipeline",
+"noRe": "clean|solar|renewable|nuclear"
+},
+"intro": "Energy ETFs hold oil, gas and pipeline companies, many with strong dividends.",
+"take": "Energy can be a great income sector when it's bought at the right price, and pipelines especially have paid well. It's cyclical though, so I check the value reading before adding.",
+"watch": "Check the Value Gauge. Energy funds swing between cheap and expensive more than most sectors."
+},
+{
+"slug": "financial-etfs",
+"name": "Financial ETFs",
+"q": {
+"re": "financial|\\bbank|insurance"
+},
+"intro": "Financial ETFs hold banks, insurers, brokerages and payment companies.",
+"take": "Financials are a solid, dividend-paying part of the market. I compare them with the S&P 500 over a full cycle, since banks can struggle badly in recessions.",
+"watch": "Watch the worst-drop number. Bank funds fell hard in 2020 and 2023."
+},
+{
+"slug": "utilities-etfs",
+"name": "Utilities ETFs",
+"q": {
+"re": "utilit"
+},
+"intro": "Utilities ETFs own electric, gas and water companies, steady businesses that usually pay reliable dividends.",
+"take": "Utilities are about as close to safe high income as stocks get, and with AI data centers needing so much power they've gotten more interesting. I like them as a steady anchor.",
+"watch": "They're sensitive to interest rates, so compare the yield with bond yields."
+},
+{
+"slug": "defense-etfs",
+"name": "Defense ETFs",
+"q": {
+"re": "defense|aerospace"
+},
+"intro": "Defense ETFs hold the contractors that build aircraft, missiles, ships and military tech.",
+"take": "Defense spending tends to grow no matter who is in charge, which gives these funds a steady backbone. Fees and holdings overlap a lot, so compare closely.",
+"watch": "Check overlap with space ETFs, they often hold the same companies."
+},
+{
+"slug": "nuclear-etfs",
+"name": "Nuclear & Uranium ETFs",
+"q": {
+"re": "nuclear|uranium"
+},
+"intro": "Nuclear ETFs own uranium miners and the companies building and running reactors.",
+"take": "Nuclear has come back into focus because AI data centers need a lot of steady power. It's a theme I'm watching closely, but uranium funds can be very volatile.",
+"watch": "Separate uranium miners from utilities and reactor builders. The risk profile is very different."
+},
+{
+"slug": "small-cap-etfs",
+"name": "Small-Cap ETFs",
+"q": {
+"cat": [
+"small-mid"
+]
+},
+"intro": "Small and mid-cap ETFs hold smaller U.S. companies with more room to grow and more volatility.",
+"take": "Small caps have lagged big companies for years, which makes them interesting at times. I keep them as a side position, never the core.",
+"watch": "Compare with $IWM and check the Value Gauge. They've often looked cheap and stayed that way."
+},
+{
+"slug": "value-etfs",
+"name": "Value ETFs",
+"q": {
+"cat": [
+"value"
+]
+},
+"intro": "Value ETFs hold companies trading at lower prices relative to their earnings, cash flow or book value.",
+"take": "Value funds tend to shine when growth stumbles, which makes them a nice balance. I compare them with a plain S&P 500 fund over long stretches.",
+"watch": "Check the 5-year return against $VOO and the fee. Some value funds are close to index funds that cost more."
+},
+{
+"slug": "low-fee-etfs",
+"name": "Lowest-Fee ETFs",
+"q": {
+"maxEr": 0.05,
+"noCats": [
+"leveraged"
+]
+},
+"intro": "These ETFs charge 0.05% a year or less, about $5 a year on every $10,000.",
+"take": "Fees are the one thing in investing you fully control. Over 30 years, the difference between 0.03% and 0.75% can be tens of thousands of dollars. Every core holding I own is on the cheap end.",
+"watch": "Cheap only helps if the fund holds what you want. Use this list to find a low-cost version of a strategy you already like."
+},
+{
+"slug": "etfs-for-beginners",
+"name": "ETFs for Beginners",
+"q": {
+"tickers": [
+"VOO",
+"VTI",
+"SCHD",
+"QQQM",
+"VIG",
+"VXUS",
+"BND",
+"DGRO",
+"SCHG",
+"IVV",
+"SPLG",
+"VYM",
+"SCHB",
+"ITOT",
+"AGG"
+]
+},
+"intro": "A short list of simple, low-cost, widely held ETFs that make a solid starting point.",
+"take": "When I started, I made it way too complicated. If I could go back, I'd start with one broad index fund, add a dividend growth fund, and keep buying every month. That's it.",
+"watch": "Pick one or two and automate your buys. Consistency matters more than which of these you choose."
+}
+]
