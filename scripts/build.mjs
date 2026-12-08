@@ -1,6 +1,7 @@
 // Builds the static site into ./dist from data/universe.json
 import fs from 'node:fs';
 import path from 'node:path';
+import { gradeAll, PILLARS, WEIGHTS, CUTS, BENCH, BENCH_DEFAULT } from './grade.mjs';
 
 const SITE = 'https://everythingetfs.com';
 const GA = process.env.GA_ID || '';
@@ -80,8 +81,19 @@ const ALL = U.etfs.filter(e => e.price).map(e => {
   const y = e.price && e.ttm ? e.ttm / e.price * 100 : null;
   const young = e.ft && (Date.now() / 1000 - e.ft) < 330 * 86400;
   const gr = GRADES[e.s];
-  return { ...e, name, i: issuer(name), c: category(name), y: y && y < 400 ? y : null, f: freq(e.npay || 0), young, g: gr || null, pop: POP.includes(e.s) ? 50 - POP.indexOf(e.s) * .5 : 0 };
+  return { ...e, name, i: issuer(name), c: category(name), y: y && y < 400 ? y : null, f: freq(e.npay || 0), young, tg: gr || null, g: null, pop: POP.includes(e.s) ? 50 - POP.indexOf(e.s) * .5 : 0 };
 });
+/* ---------------- EverythingETFs Grade (re-graded weekly) ---------------- */
+let EGF = null;
+try { EGF = JSON.parse(fs.readFileSync('data/ee-grades.json', 'utf8')); } catch (e) {}
+const regrade = process.env.FORCE_GRADE || !EGF || (Date.now() - Date.parse(EGF.graded)) > 6.5 * 86400000;
+if (regrade) { EGF = { graded: new Date().toISOString(), grades: gradeAll(ALL) }; fs.mkdirSync('data', { recursive: true }); fs.writeFileSync('data/ee-grades.json', JSON.stringify(EGF)); console.log('re-graded', Object.keys(EGF.grades).length); }
+const EG = EGF.grades;
+const GRADED_ON = new Date(EGF.graded).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+ALL.forEach(e => { e.eg = EG[e.s] || { nr: 'Not graded yet.' }; e.g = e.eg.g || null; e.sc = e.eg.sc ?? null; });
+const RATED = ALL.filter(e => e.g).sort((a, b) => b.sc - a.sc);
+RATED.forEach((e, i) => { e.rk = i + 1; e.beat = Math.round((1 - (i + 0.5) / RATED.length) * 100); });
+{ const rc = {}; RATED.forEach(e => { rc[e.c] = (rc[e.c] || 0) + 1; e.crk = rc[e.c]; }); ALL.forEach(e => { e.cn_rated = rc[e.c] || 0; }); }
 const BY = Object.fromEntries(ALL.map(e => [e.s, e]));
 const N = ALL.length;
 const byCat = {}; ALL.forEach(e => (byCat[e.c] = byCat[e.c] || []).push(e));
@@ -128,7 +140,7 @@ ${GA ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></
 ${ld ? `<script type="application/ld+json">${ld}</script>` : ''}${extra}</head><body>`;
 }
 function nav() {
-  return `<nav class="top"><a class="logo" href="/"><i></i>everythingetfs</a><div class="nl"><a href="/etfs" class="hide-m">Directory</a><a href="/categories" class="hide-m">Categories</a><a href="/compare" class="hide-m">Compare</a><a href="/new-etfs" class="hide-m">New ETFs</a><a href="/guides" class="hide-m">Guides</a><div class="srch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><a class="k" href="/etfs">All ETFs</a></div></nav>`;
+  return `<nav class="top"><a class="logo" href="/"><i></i>everythingetfs</a><div class="nl"><a href="/etfs" class="hide-m">Directory</a><a href="/categories" class="hide-m">Categories</a><a href="/compare" class="hide-m">Compare</a><a href="/top-rated" class="hide-m">Top Rated</a><a href="/new-etfs" class="hide-m">New ETFs</a><a href="/guides" class="hide-m">Guides</a><div class="srch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><a class="k" href="/etfs">All ETFs</a></div></nav>`;
 }
 function blobs(set) {
   const S = { a: [[260, 160, 'right:-50px;top:110px'], [170, 105, 'right:120px;top:160px']], b: [[300, 180, 'right:-60px;top:140px'], [200, 120, 'right:90px;top:200px'], [280, 170, 'left:-80px;top:420px'], [170, 110, 'left:120px;top:470px']], f: [[300, 180, 'left:-60px;bottom:-40px'], [260, 160, 'right:-40px;bottom:-30px']] };
@@ -141,7 +153,7 @@ function foot() {
 <div class="fcol"><div><a class="logo" href="/"><i></i>everythingetfs</a><p>The encyclopedia for every U.S.-listed exchange-traded fund. ${N.toLocaleString()} ETFs, updated daily.</p></div>
 <div><h5>Explore</h5><a href="/etfs">ETF Directory</a><a href="/categories">Categories</a><a href="/issuers">Issuers</a><a href="/new-etfs">New ETFs</a><a href="/compare">Compare ETFs</a></div>
 <div><h5>Categories</h5>${topCats}</div><div><h5>Issuers</h5>${topIss}</div>
-<div><h5>Company</h5><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
+<div><h5>Company</h5><a href="/top-rated">Top-rated ETFs</a><a href="/methodology">Grading methodology</a><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
 <div class="legal">© ${new Date().getFullYear()} EverythingETFs.com · Data updated ${UPD}. Prices and dividends are from public market data and may be delayed or inaccurate. Yields shown are trailing 12-month distributions divided by price. For educational purposes only. Nothing here is financial advice or a recommendation to buy or sell any security.</div></div></footer>
 <script src="/assets/globe.js" defer></script><script src="/assets/app.js?v=${UPDATED.getTime()}" defer></script></body></html>`;
 }
@@ -157,10 +169,40 @@ function tile(e) {
 function li(e, val) { return `<a href="/etf/${e.s.toLowerCase()}"><span class="lg">${e.s}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em class="${val[1]}">${val[0]}</em></a>`; }
 
 const bigMoney = v => v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : '$' + Math.round(v / 1e3) + 'K';
+
+/* ---------------- grade card ---------------- */
+const PNAME = Object.fromEntries(PILLARS);
+const gcl = g => !g ? '' : g[0] === 'A' ? 'ga' : g[0] === 'B' ? 'gb' : g[0] === 'C' ? 'gc' : g[0] === 'D' ? 'gd' : 'gf';
+const winTxt = w => w >= 4.75 ? '5 years' : w >= 1.95 ? `${w.toFixed(1)} years (since launch)` : 'since launch';
+function gradeWhy(e) {
+  const x = e.eg; if (!x || !x.p) return [];
+  const out = [];
+  if (x.ex != null && x.bench && x.bench !== e.s) out.push(`${x.ex >= 0 ? 'Beat' : 'Trailed'} ${x.bench} by ${Math.abs(x.ex).toFixed(1)} points a year on total return over ${winTxt(x.win)} (${x.tr.toFixed(1)}% vs. ${x.btr.toFixed(1)}%).`);
+  else if (x.bench === null && (BENCH[e.c] || BENCH_DEFAULT) === e.s) out.push(`This is our ${CAT_NAME[e.c].toLowerCase()} benchmark: ${x.tr.toFixed(1)}% a year total return over ${winTxt(x.win)}.`);
+  const P = x.p, W = x.w;
+  const ks = Object.keys(P).filter(k => P[k] != null && W[k] > 0);
+  const strong = ks.filter(k => P[k] >= 75).sort((a, b) => P[b] - P[a]).slice(0, 2);
+  const weak = ks.filter(k => P[k] <= 40).sort((a, b) => P[a] - P[b]).slice(0, 2);
+  const say = { perf: 'returns', income: 'income quality', risk: 'risk-adjusted returns', cost: 'low fees', tax: 'tax efficiency', size: 'size and track record' };
+  if (strong.length) out.push(`Strongest: ${strong.map(k => say[k]).join(' and ')}.`);
+  if (weak.length) out.push(`Holding it back: ${weak.map(k => k === 'cost' ? 'higher fees' : k === 'perf' ? 'returns' : say[k]).join(' and ')}.`);
+  if (x.dg != null && W.income >= 25) out.push(`Dividend ${x.dg >= 0 ? 'growth' : 'change'}: ${x.dg >= 0 ? '+' : ''}${x.dg.toFixed(1)}% a year${x.cuts ? `, with ${x.cuts} payout cut${x.cuts > 1 ? 's' : ''} of 20%+` : ''}.`);
+  return out;
+}
+function gradeCard(e) {
+  const x = e.eg;
+  if (!x || !x.g) return `<div class="card gcard"><div class="gch"><div class="gbig gnr">NR</div><div><h3>EverythingETFs Grade</h3><p class="gsub">Not rated. ${esc(x && x.nr || '')}</p><a class="gm" href="/methodology">How we grade ETFs →</a></div></div></div>`;
+  const rows = PILLARS.filter(([k]) => x.w[k] > 0 && x.p[k] != null).map(([k, n]) => `<div class="gp"><span>${n}<em>${x.w[k]}%</em></span><i><b class="${x.p[k] >= 70 ? 'hi' : x.p[k] >= 45 ? 'md' : 'lo'}" style="width:${Math.max(3, x.p[k])}%"></b></i><strong>${x.p[k]}</strong></div>`).join('');
+  return `<div class="card gcard"><div class="gch"><div class="gbig ${gcl(x.g)}">${x.g}</div><div><h3>EverythingETFs Grade</h3><p class="gsub"><b>${x.sc.toFixed(0)}/100</b> · better than ${e.beat}% of graded ETFs · #${e.crk} of ${e.cn_rated} in ${CAT_NAME[e.c]}</p></div></div>
+<div class="gps">${rows}</div>
+<ul class="gwhy">${gradeWhy(e).map(t => `<li>${t}</li>`).join('')}</ul>
+<div class="gft"><span>Graded ${GRADED_ON} · updated weekly · ${x.style === 'income' ? 'income' : 'growth'} weighting</span><a class="gm" href="/methodology">How we grade →</a></div></div>`;
+}
+
 /* ---------------- data files ---------------- */
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT + '/data', { recursive: true });
-const MIN = ALL.map(e => ({ s: e.s, n: e.name, i: e.i, c: e.c, cn: CAT_NAME[e.c], p: e.price ? +e.price.toFixed(2) : null, chg: e.chg != null ? +e.chg.toFixed(2) : null, r1: e.r1 != null ? +e.r1.toFixed(1) : null, r3: e.r3 != null ? +e.r3.toFixed(1) : null, r5: e.r5 != null ? +e.r5.toFixed(1) : null, y: e.y ? +e.y.toFixed(2) : null, f: e.f, g: e.g, ft: e.ft, a: e.aum ? Math.round(e.aum / 1e5) / 10 : undefined, er: e.er ?? undefined, pop: e.pop || undefined, sp: e.w ? e.w.slice(-52).filter((_, i) => i % 2 === 0) : [] }));
+const MIN = ALL.map(e => ({ s: e.s, n: e.name, i: e.i, c: e.c, cn: CAT_NAME[e.c], p: e.price ? +e.price.toFixed(2) : null, chg: e.chg != null ? +e.chg.toFixed(2) : null, r1: e.r1 != null ? +e.r1.toFixed(1) : null, r3: e.r3 != null ? +e.r3.toFixed(1) : null, r5: e.r5 != null ? +e.r5.toFixed(1) : null, y: e.y ? +e.y.toFixed(2) : null, f: e.f, g: e.g, ft: e.ft, sc: e.sc ?? undefined, a: e.aum ? Math.round(e.aum / 1e5) / 10 : undefined, er: e.er ?? undefined, pop: e.pop || undefined, sp: e.w ? e.w.slice(-52).filter((_, i) => i % 2 === 0) : [] }));
 fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, etfs: MIN }));
 
 /* ---------------- home ---------------- */
@@ -191,6 +233,7 @@ fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, e
 <div class="card"><div class="sh2"><h2 style="font-size:20px">Top 1-year returns</h2><a href="/etfs?sort=r1">See all</a></div><div class="lst">${gain.map(e => li(e, [pct(e.r1), cls(e.r1)])).join('')}</div></div>
 <div class="card"><div class="sh2"><h2 style="font-size:20px">Newest ETFs</h2><a href="/new-etfs">See all</a></div><div class="lst">${newl.map(e => li(e, [new Date(e.ft * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }), ''])).join('')}</div></div>
 </div></div>
+<div class="sec"><div class="sh"><h2>Top-rated ETFs this week</h2><p>Every ETF graded A+ to F on returns, income, risk, cost, taxes and size. <a href="/methodology" style="color:#13804A;font-weight:700">How it works</a></p></div><div class="trg">${RATED.filter(e => e.aum > 1e9).slice(0, 12).map(e => `<a href="/etf/${e.s.toLowerCase()}"><span class="hgr ${gcl(e.g)}" style="margin:0">${e.g}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em>${e.sc.toFixed(0)}</em></a>`).join('')}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/top-rated">See all top-rated ETFs →</a></p></div>
 <div class="sec"><div class="sh"><h2>Browse by category</h2><p>From dividend payers to Bitcoin funds.</p></div><div class="cats">${cats}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/categories">All categories →</a></p></div>
 <div class="sec"><div class="sh"><h2>Browse by issuer</h2><p>Every fund family, from Vanguard to the newest launch shops.</p></div><div class="pills" style="justify-content:center">${ISS_LIST.slice(0, 24).map(([n, a]) => `<a href="/issuer/${issSlug[n]}">${esc(n)}<em>${a.length}</em></a>`).join('')}</div></div>
 </div>`));
@@ -209,7 +252,7 @@ ${cat || iss ? '' : `<div class="fb"><h4>Category</h4><select id="fcat">${catOpt
 <div class="fb"><h4>Minimum yield</h4><select id="fym"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option><option>12</option></select></div>
 <div class="fb"><h4>Graded ETFs</h4><label><input type="checkbox" id="fgr">Only show graded funds</label></div>
 <a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a></div>
-<div><div class="card" id="dir" data-cat="${cat}" data-iss="${esc(iss)}" style="padding:10px 18px"><div class="tbar"><b id="dcount">${ssr.length.toLocaleString()} ETFs</b><div class="seg"><button data-s="pop" class="on">Popular</button><button data-s="y">Highest yield</button><button data-s="r1">Best 1-yr</button><button data-s="chg">Today</button><button data-s="ft">Newest</button><button data-s="s">A–Z</button></div></div>
+<div><div class="card" id="dir" data-cat="${cat}" data-iss="${esc(iss)}" style="padding:10px 18px"><div class="tbar"><b id="dcount">${ssr.length.toLocaleString()} ETFs</b><div class="seg"><button data-s="pop" class="on">Popular</button><button data-s="sc">Top rated</button><button data-s="y">Highest yield</button><button data-s="r1">Best 1-yr</button><button data-s="chg">Today</button><button data-s="ft">Newest</button><button data-s="s">A–Z</button></div></div>
 <div class="tbw"><table class="t"><thead><tr><th>ETF</th><th class="hm" style="text-align:left">Category</th><th>Grade</th><th>Price</th><th class="hm">Today</th><th>1-Year</th><th>Yield</th><th class="hm">Trend</th></tr></thead><tbody id="dbody">${ssr.slice(0, 50).map(e => `<tr><td><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${esc(e.name)}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${CAT_NAME[e.c]}</td><td>${e.g ? `<span class="gr ${gcls(e.g)}">${e.g}</span>` : '—'}</td><td>${money(e.price)}</td><td class="hm ${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${spark(e.w ? e.w.slice(-52) : null, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td></tr>`).join('')}</tbody></table></div>
 <div class="pg" id="dpg"></div></div>
 <noscript><p style="padding:20px">Full list: ${ssr.map(e => `<a href="/etf/${e.s.toLowerCase()}">${e.s}</a>`).join(', ')}</p></noscript>
@@ -245,6 +288,65 @@ write('issuers/index.html', page({ title: 'ETF Issuers: Every Fund Family', desc
 <div class="w" style="margin-top:26px"><div class="card"><div class="tbw"><table class="t"><thead><tr><th>ETF</th><th class="hm" style="text-align:left">Issuer</th><th>Launched</th><th>Price</th><th class="hm">Category</th></tr></thead><tbody>${a.map(e => `<tr><td><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${esc(e.name)}</small></div></div></td><td class="hm" style="text-align:left">${esc(e.i)}</td><td>${new Date(e.ft * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</td><td>${money(e.price)}</td><td class="hm" style="color:#56625B">${CAT_NAME[e.c]}</td></tr>`).join('')}</tbody></table></div></div></div>`));
 }
 
+
+/* ---------------- top rated ---------------- */
+{
+  const row = (e, i) => `<tr onclick="location.href='/etf/${e.s.toLowerCase()}'" style="cursor:pointer"><td style="color:#8A948E;width:44px;text-align:left">${i + 1}</td><td style="text-align:left"><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${esc(e.name)}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${CAT_NAME[e.c]}</td><td><span class="hgr ${gcl(e.g)}" style="margin:0;height:30px;min-width:40px;font-size:15px">${e.g}</span></td><td>${e.sc.toFixed(0)}</td><td class="hm">${e.eg.tr != null ? pct(e.eg.tr) : '—'}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm">${e.er != null ? (+e.er).toFixed(2) + '%' : '—'}</td></tr>`;
+  const head = `<thead><tr><th style="text-align:left">#</th><th style="text-align:left">ETF</th><th class="hm" style="text-align:left">Category</th><th>Grade</th><th>Score</th><th class="hm">Total return / yr</th><th>Yield</th><th class="hm">Fee</th></tr></thead>`;
+  const top = RATED.slice(0, 100);
+  const dist = {}; RATED.forEach(e => { const k = e.g[0]; dist[k] = (dist[k] || 0) + 1; });
+  const catSecs = CAT_ORDER.filter(c => c !== 'leveraged').map(c => { const a = RATED.filter(e => e.c === c).slice(0, 10); return a.length ? `<div class="card" style="margin-top:22px" id="${c}"><div class="sh2"><h2 style="font-size:22px">Top-rated ${CAT_NAME[c]} ETFs</h2><a href="/category/${c}">All ${CAT_NAME[c]} →</a></div><div class="tbw"><table class="t">${head}<tbody>${a.map(row).join('')}</tbody></table></div></div>` : ''; }).join('');
+  write('top-rated/index.html', page({ title: `Top-Rated ETFs: Every ETF Graded A+ to F (${GRADED_ON})`, desc: `The highest-rated ETFs by EverythingETFs Grade, out of ${RATED.length.toLocaleString()} graded funds. Scored on returns vs. benchmark, income, risk, cost, tax efficiency and size. Updated weekly.`, canon: '/top-rated' },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Top Rated</div><h1>Top-Rated ETFs</h1><p>We grade ${RATED.length.toLocaleString()} U.S. ETFs from A+ to F every week. These are the best of them, overall and in every category. <a href="/methodology" style="color:#13804A;font-weight:700">See how grades work →</a></p></div></div>
+<div class="w" style="margin-top:26px">
+<div class="gdist">${['A', 'B', 'C', 'D', 'F'].map(k => `<div><span class="hgr ${gcl(k)}" style="margin:0">${k}</span><b>${(dist[k] || 0).toLocaleString()}</b><small>ETFs</small></div>`).join('')}<div><span class="hgr gnr" style="margin:0">NR</span><b>${(N - RATED.length).toLocaleString()}</b><small>not rated</small></div></div>
+<div class="pills" style="margin-top:18px">${CAT_ORDER.filter(c => c !== 'leveraged').map(c => `<a href="#${c}">${CAT_NAME[c]}</a>`).join('')}</div>
+<div class="card" style="margin-top:22px"><div class="sh2"><h2 style="font-size:22px">The 100 highest-rated ETFs</h2><span style="color:#8A948E;font-size:13px">Graded ${GRADED_ON}</span></div><div class="tbw"><table class="t">${head}<tbody>${top.map(row).join('')}</tbody></table></div></div>
+${catSecs}
+<p style="color:#8A948E;font-size:12.5px;margin-top:18px">Grades are a data-driven summary of past results and fund features, not a recommendation to buy or sell. Past performance does not predict future returns.</p></div>`));
+}
+
+/* ---------------- methodology ---------------- */
+{
+  const ex = ['VOO', 'SCHD', 'JEPQ', 'TLT'].filter(t => BY[t] && BY[t].g).map(t => BY[t]);
+  const wrow = st => PILLARS.map(([k, n]) => `<td>${WEIGHTS[st][k]}%</td>`).join('');
+  const body = `
+<p><b>The EverythingETFs Grade</b> is a single A+ to F rating for every U.S.-listed ETF we can measure. It answers one question: <i>for an investor holding this fund today, how good has it been, and how well is it built?</i> Every fund is re-graded every week from the same data and the same rules. Nobody can pay for a grade.</p>
+<p>This week we graded <b>${RATED.length.toLocaleString()}</b> ETFs. Another ${(N - RATED.length).toLocaleString()} are listed as <b>NR (not rated)</b>, mostly because they are less than a year old or are daily-reset leveraged and inverse funds.</p>
+<h2>The six pillars</h2>
+<p>Each fund gets a 0 to 100 score on six pillars. The pillars are then weighted based on what the fund is built to do, and the weighted total becomes the letter grade.</p>
+<h3>1. Performance vs. benchmark</h3>
+<p>We rebuild each fund's <b>total return</b> from its weekly prices with every distribution reinvested, then annualize it over the longest window available: 5 years, or since launch for younger funds. We compare it with a benchmark fund over the exact same dates:</p>
+<ul><li>U.S. stock funds, including dividend, growth, sector, thematic and covered call funds: <b>VOO</b> (S&amp;P 500)</li><li>International stock funds: <b>VXUS</b></li><li>Bond funds: <b>AGG</b></li><li>Real estate funds: <b>VNQ</b></li><li>Commodity funds: <b>DBC</b></li><li>Crypto funds: <b>IBIT</b></li></ul>
+<p>Matching the benchmark scores 66. Each percentage point a year of out- or under-performance moves the score 4 points. That counts for 65% of the pillar. The other 35% is the fund's percentile rank against funds in its own category. Covered call funds are compared with the S&amp;P 500 on purpose: an income fund should be judged on what you actually earned, payouts included, against simply owning the index.</p>
+<h3>2. Income quality</h3>
+<p>For funds that pay a distribution, we look past the headline yield:</p>
+<ul><li><b>Yield (35%)</b>: trailing 12-month yield, ranked against its category.</li><li><b>Sustainability (30%)</b>: the share price return over the window. A fund paying 15% while its price melts away scores poorly here. This is how we catch price decay.</li><li><b>Dividend growth (25%)</b>: compound annual growth of full calendar-year payouts over up to five years.</li><li><b>Consistency (10%)</b>: we deduct for every year the payout dropped 20% or more.</li></ul>
+<h3>3. Risk and drawdowns</h3>
+<p>We score each fund against its category peers on return per unit of risk (a Sharpe-style ratio, 50%), weekly volatility (25%) and the deepest peak-to-trough drop over the window (25%). Bond funds are compared with bond funds and crypto funds with crypto funds, so every fund is judged against its peers.</p>
+<h3>4. Cost</h3>
+<p>The net expense ratio. A fund charging 0.03% scores about 98; one charging 1% scores about 45. Fees are one of the few things that reliably predict future returns.</p>
+<h3>5. Tax efficiency (estimated)</h3>
+<p>How the fund's payouts are usually taxed in a regular brokerage account, estimated from the fund's structure and type:</p>
+<ul><li>Broad stock index funds, which mostly pay qualified dividends and rarely distribute capital gains, score highest.</li><li>Covered call and option income funds, taxable bond funds and REIT funds, which mostly pay ordinary income, score lower.</li><li>Commodity funds (K-1 forms or collectibles rates) and leveraged funds score lowest.</li><li>Municipal bond funds score near the top because their income is generally federal tax-free.</li></ul>
+<p>Stock funds yielding above 3% lose some points, since a bigger payout means a bigger yearly tax bill. This pillar is an estimate. Check each fund's tax documents, and in an IRA or Roth it matters much less.</p>
+<h3>6. Size and track record</h3>
+<p>Total assets (70%, on a log scale, so a $10 billion fund is not 10 times better than a $1 billion one) and years since launch (30%, capped at 10 years). Bigger, older funds tend to trade with tighter spreads and are less likely to close.</p>
+<h2>Weights: income funds vs. growth funds</h2>
+<p>Dividend, covered call, bond and real estate funds, plus any fund yielding 4% or more, use <b>income</b> weights. Everything else uses <b>growth</b> weights. A fund that pays no distribution moves its income weight to performance.</p>
+<div class="tbw"><table class="t"><thead><tr><th style="text-align:left">Style</th>${PILLARS.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody><tr><td style="text-align:left"><b>Income funds</b></td>${wrow('income')}</tr><tr><td style="text-align:left"><b>Growth and core funds</b></td>${wrow('growth')}</tr></tbody></table></div>
+<h2>Guardrails</h2>
+<ul><li>A fund that trails its benchmark by more than 6 points a year can't score above 64 (a B), and one that trails by more than 12 points can't score above 52 (a C-), however cheap or big it is.</li><li>Funds with less than two years of history have their scores pulled toward the middle, so a lucky first year can't earn an A+.</li><li>Daily-reset leveraged and inverse funds are not rated. Their long-term results depend on the path the market takes, and their issuers design them for short holding periods.</li></ul>
+<h2>From score to letter</h2>
+<div class="tbw"><table class="t"><thead><tr><th style="text-align:left">Score</th>${CUTS.map(c => `<th><span class="hgr ${gcl(c[1])}" style="margin:0;height:28px;min-width:36px;font-size:14px">${c[1]}</span></th>`).join('')}</tr></thead><tbody><tr><td style="text-align:left">At least</td>${CUTS.map(c => `<td>${c[0]}</td>`).join('')}</tr></tbody></table></div>
+<h2>Examples this week</h2>
+<ul>${ex.map(e => `<li><a href="/etf/${e.s.toLowerCase()}"><b>${e.s}</b></a>: <b>${e.g}</b> (${e.sc.toFixed(0)}/100). ${gradeWhy(e)[0] || ''}</li>`).join('')}</ul>
+<h2>Data and schedule</h2>
+<p>Prices, distributions, assets and expense ratios come from public market data and refresh every trading day. Grades are recalculated every week, most recently on <b>${GRADED_ON}</b>. A fund's grade can change from week to week as its returns, yield and assets change.</p>
+<p style="color:#8A948E;font-size:13px">The EverythingETFs Grade is an educational, data-driven summary of past results and fund features. It is not investment advice or a recommendation to buy or sell any security. Past performance does not guarantee future results. Always read a fund's prospectus before investing.</p>`;
+  simple('methodology/index.html', 'How We Grade Every ETF: The EverythingETFs Grade Methodology', `How the EverythingETFs Grade rates ${RATED.length.toLocaleString()} ETFs from A+ to F on six pillars: returns vs. benchmark, income quality, risk, cost, tax efficiency and size.`, 'How we grade every ETF', 'Six pillars, one letter, re-graded every week.', body);
+}
+
 /* ---------------- compare ---------------- */
 write('compare/index.html', page({ title: 'Compare ETFs Side by Side', desc: 'Compare up to four ETFs side by side: yield, 1, 3 and 5-year returns, payout frequency, grade and more.', canon: '/compare' },
   `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Compare</div><h1>Compare ETFs</h1><p>Line up to four ETFs side by side. Type tickers below.</p>
@@ -278,6 +380,7 @@ for (const e of ALL) {
     e.r5 != null ? `Over five years, the price has ${e.r5 >= 0 ? 'grown' : 'declined'} about ${Math.abs(e.r5).toFixed(1)}% per year.` : '',
   ].filter(Boolean).join(' ');
   const faq = [
+    [`What is ${T}'s EverythingETFs grade?`, e.g ? `${T} has an EverythingETFs Grade of ${e.g} (${e.sc.toFixed(0)} out of 100), better than ${e.beat}% of the ETFs we grade. The grade combines performance against its benchmark, income quality, risk, cost, tax efficiency and size, and is updated weekly.` : `${T} is not rated yet. ${e.eg.nr}`],
     [`What is ${T}'s dividend yield?`, e.y ? `${T} has a trailing 12-month dividend yield of ${e.y.toFixed(2)}%, based on ${money(e.ttm)} in distributions per share and a price of ${money(e.price)}.` : `${T} has not paid a dividend in the last 12 months.`],
     [`How often does ${T} pay dividends?`, e.f ? `${T} paid ${e.npay} distribution${e.npay === 1 ? '' : 's'} in the last 12 months, which means it pays ${e.f.toLowerCase()}.` : `${T} has not paid a distribution in the last 12 months.`],
     [`How has ${T} performed?`, e.r1 != null ? `${T}'s share price changed ${pct(e.r1)} over the past year${e.r3 != null ? ` and ${pct(e.r3)} per year over three years` : ''}.` : `${T} launched recently and does not have a full year of performance yet.`],
@@ -289,20 +392,20 @@ for (const e of ALL) {
   const yTitle = e.y ? ` ${e.y.toFixed(2)}% Yield,` : '';
   const html = page({ title: `${T} ETF:${yTitle} Price, Dividends & Returns | ${e.name.replace(/ ETF$/i, '')}`.slice(0, 120), desc: `${T} (${e.name}): price ${money(e.price)}, ${e.y ? `${e.y.toFixed(2)}% dividend yield, pays ${e.f ? e.f.toLowerCase() : 'periodically'}, ` : ''}${e.r1 != null ? `1-year return ${pct(e.r1)}` : 'recently launched'}. Charts, dividend history and similar ETFs.`, canon: `/etf/${tl}`, ld },
     `<div class="hero" style="padding-bottom:100px">${blobs('a')}${nav()}<div class="w"><div class="crumb"><a href="/">Home</a> › <a href="/category/${e.c}">${cn}</a> › ${T}</div>
-<div class="fh"><div class="t"><div class="lgo">${T}</div><div><h1>${T}</h1><div class="nm">${esc(e.name)}</div></div></div>
+<div class="fh"><div class="t"><div class="lgo">${T}</div><div><h1>${T}${e.g ? ` <a class="hgr ${gcl(e.g)}" href="#grade" title="EverythingETFs Grade">${e.g}</a>` : ''}</h1><div class="nm">${esc(e.name)}</div></div></div>
 <div class="fpx"><b>${money(e.price)}</b><span class="${cls(e.chg)}">${pct(e.chg, 2)} today</span>${e.r1 != null ? ` · <span class="${cls(e.r1)}">${pct(e.r1)} 1Y</span>` : ''}<div class="fbtn"><a class="b2" href="/compare?t=${T}${sim[0] ? ',' + sim[0].s : ''}">Compare</a><a class="k" href="/category/${e.c}">More ${cn}</a></div></div></div>
 <div class="pills"><a href="/category/${e.c}">${cn}</a>${issSlug[e.i] ? `<a href="/issuer/${issSlug[e.i]}">Issuer: ${esc(e.i)}</a>` : `<span>Issuer: ${esc(e.i)}</span>`}${e.f ? `<span>Pays ${e.f.toLowerCase()}</span>` : ''}<span>${e.exch}</span>${since ? `<span>Since ${since}</span>` : ''}</div></div></div>
 <div class="w"><div class="fmain"><div>
 <div class="card"><div class="ch"><div><h3>Price</h3><div id="fchg" style="font-size:13px;color:#56625B"></div></div><div class="tfs">${e.w && e.w.length > 52 ? '<button data-n="26">6M</button><button data-n="52" class="on">1Y</button><button data-n="156">3Y</button><button data-n="0">5Y</button>' : '<button data-n="0" class="on">Since launch</button>'}</div></div>
 <div id="fchart" data-w='${JSON.stringify(e.w || [])}' data-t='${JSON.stringify(e.wt || [])}' style="margin-top:12px">${spark(e.w ? e.w.slice(-52) : null, 800, 280, '#13804A', 'rgba(32,178,107,.10)')}</div>
 <div class="kp"><div><small>Dividend yield (TTM)</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b></div><div><small>1-year price return</small><b class="${cls(e.r1)}">${pct(e.r1)}</b></div><div><small>3-year (per year)</small><b class="${cls(e.r3)}">${pct(e.r3)}</b></div><div><small>5-year (per year)</small><b class="${cls(e.r5)}">${pct(e.r5)}</b></div></div></div>
+<div style="margin-top:22px" id="grade">${gradeCard(e)}</div>
 ${dy.length ? `<div class="card" style="margin-top:22px"><h3>Dividends per share, by year</h3><div style="color:#56625B;font-size:13.5px">Total distributions paid each calendar year.${growing ? ' Payouts have grown every year shown.' : ''}</div><div class="bars">${dy.map(([y, v]) => `<div><b>$${v.toFixed(2)}</b><i style="height:${Math.max(4, v / mx * 100).toFixed(1)}%"></i><small>${y}</small></div>`).join('')}</div></div>` : ''}
 <div class="card" style="margin-top:22px"><h3>About ${T}</h3><div class="prose"><p>${about}</p></div></div>
 ${sim.length ? `<div class="card" style="margin-top:22px"><h3>Similar ${cn} ETFs</h3><div class="sim">${sim.map(x => `<a href="/etf/${x.s.toLowerCase()}"><b>${x.s}</b><small>${esc(x.name)}</small>${spark(x.w ? x.w.slice(-52) : null, 200, 36, (x.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:6px"><span>${x.y ? 'Yield ' + x.y.toFixed(2) + '%' : 'No dividend'}</span><span class="${cls(x.r1)}">${pct(x.r1)}</span></div></a>`).join('')}</div></div>` : ''}
 <div class="card faq" style="margin-top:22px"><h3>${T} FAQ</h3>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
 </div><div style="display:grid;gap:22px;align-content:start">
-${e.g ? `<div class="grade"><div class="gl">${e.g}</div><div><b style="font-size:16px">Income Grade</b><p>Graded on total return, price stability and payout consistency by TopDividendETFs.</p></div></div>` : ''}
-<div class="card"><h3>Key facts</h3><div class="rows"><div><span>Price</span><b>${money(e.price)}</b></div>${e.aum ? `<div><span>Total assets</span><b>${bigMoney(e.aum)}</b></div>` : ''}${e.er != null ? `<div><span>Expense ratio</span><b>${(+e.er).toFixed(2)}%</b></div>` : ''}<div><span>Dividends (12 mo)</span><b>${e.ttm ? money(e.ttm) : '—'}</b></div><div><span>Payments (12 mo)</span><b>${e.npay || 0}</b></div><div><span>Pays</span><b>${e.f || '—'}</b></div><div><span>Category</span><b>${cn}</b></div><div><span>Issuer</span><b>${esc(e.i)}</b></div><div><span>Exchange</span><b>${e.exch}</b></div>${since ? `<div><span>Trading since</span><b>${since}</b></div>` : ''}</div></div>
+<div class="card"><h3>Key facts</h3><div class="rows"><div><span>Price</span><b>${money(e.price)}</b></div>${e.aum ? `<div><span>Total assets</span><b>${bigMoney(e.aum)}</b></div>` : ''}${e.er != null ? `<div><span>Expense ratio</span><b>${(+e.er).toFixed(2)}%</b></div>` : ''}<div><span>Dividends (12 mo)</span><b>${e.ttm ? money(e.ttm) : '—'}</b></div>${e.tg ? `<div><span>TopDividendETFs income grade</span><b><a href="https://topdividendetfs.com/etfs/${tl}" style="color:#13804A">${e.tg}</a></b></div>` : ''}<div><span>Payments (12 mo)</span><b>${e.npay || 0}</b></div><div><span>Pays</span><b>${e.f || '—'}</b></div><div><span>Category</span><b>${cn}</b></div><div><span>Issuer</span><b>${esc(e.i)}</b></div><div><span>Exchange</span><b>${e.exch}</b></div>${since ? `<div><span>Trading since</span><b>${since}</b></div>` : ''}</div></div>
 <a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a>
 <div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income, plus updates when funds like ${T} change their payouts.</p><form data-ml="fund"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
 <div class="card"><h3>Explore</h3><div class="rows"><div><a href="/category/${e.c}" style="color:#13804A;font-weight:700">All ${cn} ETFs →</a></div>${issSlug[e.i] ? `<div><a href="/issuer/${issSlug[e.i]}" style="color:#13804A;font-weight:700">All ${esc(e.i)} ETFs →</a></div>` : ''}<div><a href="/compare?t=${T}${sim.slice(0, 2).map(x => ',' + x.s).join('')}" style="color:#13804A;font-weight:700">Compare ${T} →</a></div></div></div>
@@ -348,7 +451,7 @@ write('404.html', page({ title: 'Page not found | EverythingETFs', desc: 'Page n
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 write('CNAME', 'everythingetfs.com\n');
 const today = new Date().toISOString().slice(0, 10);
-const urls = ['/', '/etfs', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/about', '/advertise', ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
+const urls = ['/', '/etfs', '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/about', '/advertise', ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 fs.mkdirSync(OUT + '/assets', { recursive: true });
 for (const f of fs.readdirSync('assets')) fs.copyFileSync('assets/' + f, OUT + '/assets/' + f);
