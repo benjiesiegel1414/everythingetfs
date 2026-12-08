@@ -20,13 +20,25 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Restore last good data
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: etf-data-${{ github.run_id }}
+          restore-keys: etf-data-
       - name: Fetch market data
         run: node scripts/fetch-data.mjs
+      - name: Save data for next run
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: etf-data-${{ github.run_id }}
       - name: Build site
         run: node scripts/build.mjs
         env:
