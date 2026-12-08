@@ -111,7 +111,7 @@
       const d = await load(); const a = rows(d);
       const pages = Math.max(1, Math.ceil(a.length / PER)); st.page = Math.min(st.page, pages - 1);
       $('#dcount').textContent = a.length.toLocaleString() + ' ETFs';
-      $('#dbody').innerHTML = a.slice(st.page * PER, st.page * PER + PER).map(e => `<tr onclick="location.href='/etf/${e.s.toLowerCase()}'" style="cursor:pointer"><td><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${e.n}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${e.cn || ''}</td><td>${e.g ? `<span class="gr ${gcls(e.g)}">${e.g}</span>` : '<span style="color:#c4ccc7">—</span>'}</td><td>${e.p ? '$' + e.p.toFixed(2) : '—'}</td><td class="hm ${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${EE.spark(e.sp, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;padding:40px;color:#8A948E">No ETFs match those filters.</td></tr>';
+      $('#dbody').innerHTML = a.slice(st.page * PER, st.page * PER + PER).map(e => `<tr onclick="location.href='/etf/${e.s.toLowerCase()}'" style="cursor:pointer"><td><div class="tk"><span class="lg" style="--ic:${e.ic || '#13804A'}">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${e.n}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${e.cn || ''}</td><td>${e.g ? `<span class="gr ${gcls(e.g)}">${e.g}</span>` : '<span style="color:#c4ccc7">—</span>'}</td><td>${e.p ? '$' + e.p.toFixed(2) : '—'}</td><td class="hm ${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${EE.spark(e.sp, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;padding:40px;color:#8A948E">No ETFs match those filters.</td></tr>';
       const pg = $('#dpg'); const btns = [];
       const add = (i, l) => btns.push(`<button data-p="${i}" class="${i === st.page ? 'on' : ''}">${l ?? i + 1}</button>`);
       if (pages > 1) { add(0); if (st.page > 3) btns.push('<button disabled>…</button>'); for (let i = Math.max(1, st.page - 2); i < Math.min(pages - 1, st.page + 3); i++) add(i); if (st.page < pages - 4) btns.push('<button disabled>…</button>'); add(pages - 1); }
@@ -198,6 +198,49 @@
     }
   };
   document.querySelectorAll('.tool[data-tool]').forEach(el => { const f = TOOLS[el.dataset.tool]; if (f) f(el); });
+
+  /* ---------- mobile menu ---------- */
+  const mn = $('.mnav'), mb = $('.mbtn');
+  if (mn && mb) {
+    const set = o => { mn.classList.toggle('open', o); mb.setAttribute('aria-expanded', o); mn.setAttribute('aria-hidden', !o); document.body.style.overflow = o ? 'hidden' : ''; if (o) setTimeout(() => { const i = mn.querySelector('input'); if (i && matchMedia('(hover:hover)').matches) i.focus(); }, 250); };
+    mb.addEventListener('click', () => set(true));
+    mn.addEventListener('click', e => { if (e.target === mn || e.target.closest('.mclose')) set(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  }
+
+  /* ---------- watchlist (saved in this browser) ---------- */
+  const WK = 'ee_watch';
+  const wlGet = () => { try { return JSON.parse(localStorage.getItem(WK) || '[]'); } catch (e) { return []; } };
+  const wlSet = a => { try { localStorage.setItem(WK, JSON.stringify(a)); } catch (e) {} wlBadge(); };
+  const wlBadge = () => { const n = wlGet().length; document.querySelectorAll('[data-wlc]').forEach(el => { el.textContent = n; el.classList.toggle('on', n > 0); }); };
+  wlBadge();
+  document.querySelectorAll('[data-star]').forEach(b => {
+    const t = b.dataset.star, paint = () => { const on = wlGet().includes(t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? 'Watching' : 'Watch'; };
+    paint();
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const a = wlGet(); const i = a.indexOf(t); i < 0 ? a.unshift(t) : a.splice(i, 1); wlSet(a.slice(0, 200)); paint(); });
+  });
+  const wl = $('#wl');
+  if (wl) (async () => {
+    const list = wlGet();
+    if (!list.length) { wl.innerHTML = '<div style="padding:40px 20px;text-align:center"><b style="font-size:20px">Your watchlist is empty</b><p style="color:#56625B;margin:8px 0 18px">Open any ETF and tap <b>Watch</b> to track it here.</p><a class="k" href="/etfs">Browse ETFs</a></div>'; return; }
+    const d = await load(); const by = Object.fromEntries(d.etfs.map(e => [e.s, e]));
+    const rows = list.map(t => by[t]).filter(Boolean);
+    const gc = g => !g ? '' : g[0] === 'A' ? 'ga' : g[0] === 'B' ? 'gb' : g[0] === 'C' ? 'gc' : g[0] === 'D' ? 'gd' : 'gf';
+    const up = rows.filter(e => (e.chg || 0) > 0).length;
+    wl.innerHTML = `<div class="tbar" style="padding:8px 4px 14px"><b>${rows.length} ETF${rows.length === 1 ? '' : 's'} · ${up} up today</b><a class="b2" href="/compare?t=${rows.slice(0, 4).map(e => e.s).join(',')}">Compare top 4</a></div><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">ETF</th><th>Grade</th><th>Price</th><th>Today</th><th>1-Year</th><th>Yield</th><th class="hm">Trend</th><th></th></tr></thead><tbody>${rows.map(e => `<tr onclick="location.href='/etf/${e.s.toLowerCase()}'" style="cursor:pointer"><td style="text-align:left"><div class="tk"><span class="lg" style="--ic:${e.ic || '#13804A'}">${e.s}</span><div><b>${e.s}</b><small>${e.n}</small></div></div></td><td>${e.g ? `<span class="hgr ${gc(e.g)}" style="margin:0;height:28px;min-width:38px;font-size:14px">${e.g}</span>` : '—'}</td><td>${e.p ? '$' + e.p.toFixed(2) : '—'}</td><td class="${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${EE.spark(e.sp, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td><td><button class="wls on" data-rm="${e.s}" aria-label="Remove ${e.s}"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
+    wl.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); wlSet(wlGet().filter(x => x !== b.dataset.rm)); b.closest('tr').remove(); }));
+  })();
+
+  /* ---------- reveal on scroll + count-up ---------- */
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const els = document.querySelectorAll('.sec,.feats .ft,.stats>div,.beg,.lrg a,.tiles>*');
+    els.forEach(el => el.classList.add('rv'));
+    const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add('in'); io.unobserve(en.target);
+      const b = en.target.matches('.stats>div') && en.target.querySelector('b');
+      if (b && /^[\d,]+\+?$/.test(b.textContent.trim())) { const end = +b.textContent.replace(/\D/g, ''), suf = b.textContent.trim().endsWith('+') ? '+' : ''; const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 900), v = Math.round(end * (1 - Math.pow(1 - k, 3))); b.textContent = v.toLocaleString() + suf; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(el => io.observe(el));
+  }
 
   /* ---------- sortable tables ---------- */
   document.querySelectorAll('table[data-sort]').forEach(t => t.querySelectorAll('th').forEach((th, i) => th.addEventListener('click', () => {
