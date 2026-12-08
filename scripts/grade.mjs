@@ -7,15 +7,16 @@ const YEAR = 365.25 * 86400;
 export const PILLARS = [
   ['perf', 'Performance vs. benchmark'],
   ['income', 'Income quality'],
-  ['risk', 'Risk and drawdowns'],
-  ['cost', 'Cost'],
+  ['risk', 'Risk and downside protection'],
+  ['cost', 'Cost and value'],
   ['tax', 'Tax efficiency'],
-  ['size', 'Size and track record'],
+  ['liq', 'Trading and liquidity'],
+  ['size', 'Size, flows and track record'],
 ];
 
 export const WEIGHTS = {
-  income: { perf: 30, income: 25, risk: 15, cost: 10, tax: 10, size: 10 },
-  growth: { perf: 40, income: 5, risk: 20, cost: 15, tax: 10, size: 10 },
+  income: { perf: 25, income: 25, risk: 15, cost: 10, tax: 10, liq: 7, size: 8 },
+  growth: { perf: 35, income: 5, risk: 20, cost: 13, tax: 10, liq: 8, size: 9 },
 };
 
 export const BENCH = {
@@ -29,6 +30,7 @@ export const TAX_BASE = {
   commodities: 40, crypto: 60, leveraged: 25,
 };
 
+export const GRADE_VERSION = 2;
 export const CUTS = [[78, 'A+'], [74, 'A'], [70, 'A-'], [66.5, 'B+'], [63, 'B'], [60, 'B-'], [56.5, 'C+'], [53, 'C'], [49, 'C-'], [42, 'D'], [0, 'F']];
 export const letter = s => CUTS.find(c => s >= c[0])[1];
 
@@ -69,7 +71,36 @@ function windowStats(series, years) {
   }
   const m = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
   const vol = Math.sqrt(rets.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, rets.length - 1)) * Math.sqrt(52);
-  return { start: start[0], yrs, tr: tr * 100, pr: pr * 100, vol: vol * 100, mdd: mdd * 100 };
+  // weeks to recover from the deepest drop (null = still below the old high)
+  let pk = 0, pkI = 0, troughI = 0, worst = 0, rec = null;
+  for (let i = 0; i < seg.length; i++) { if (seg[i][1] >= pk) { pk = seg[i][1]; pkI = i; } const dd = seg[i][1] / pk - 1; if (dd < worst) { worst = dd; troughI = i; } }
+  { let pk2 = 0; for (let i = 0; i <= troughI; i++) pk2 = Math.max(pk2, seg[i][1]); for (let i = troughI; i < seg.length; i++) if (seg[i][1] >= pk2) { rec = i - troughI; break; } }
+  return { start: start[0], yrs, tr: tr * 100, pr: pr * 100, vol: vol * 100, mdd: mdd * 100, seg, rec, underwater: rec == null && worst < -0.05 };
+}
+
+// weekly returns aligned on dates with the benchmark
+function paired(seg, bser) {
+  const bm = new Map(bser.map(p => [Math.round(p[0] / 86400), p[1]]));
+  const out = [];
+  for (let i = 1; i < seg.length; i++) {
+    const d0 = Math.round(seg[i - 1][0] / 86400), d1 = Math.round(seg[i][0] / 86400);
+    const b0 = bm.get(d0) ?? bm.get(d0 - 1) ?? bm.get(d0 + 1), b1 = bm.get(d1) ?? bm.get(d1 - 1) ?? bm.get(d1 + 1);
+    if (b0 && b1) out.push([seg[i][1] / seg[i - 1][1] - 1, b1 / b0 - 1]);
+  }
+  return out;
+}
+function relStats(seg, bser) {
+  const pr = paired(seg, bser);
+  if (pr.length < 26) return null;
+  const n = pr.length, mf = pr.reduce((a, p) => a + p[0], 0) / n, mb = pr.reduce((a, p) => a + p[1], 0) / n;
+  let cov = 0, vf = 0, vb = 0; for (const [f, b] of pr) { cov += (f - mf) * (b - mb); vf += (f - mf) ** 2; vb += (b - mb) ** 2; }
+  const corr = vf && vb ? cov / Math.sqrt(vf * vb) : 0;
+  const dn = pr.filter(p => p[1] < 0), up = pr.filter(p => p[1] > 0);
+  const cap = arr => { const f = arr.reduce((a, p) => a + p[0], 0), b = arr.reduce((a, p) => a + p[1], 0); return b ? f / b * 100 : null; };
+  // rolling 52-week windows where the fund beat the benchmark
+  let wins = 0, tot = 0;
+  for (let i = 52; i <= n; i += 4) { let f = 1, b = 1; for (let j = i - 52; j < i; j++) { f *= 1 + pr[j][0]; b *= 1 + pr[j][1]; } tot++; if (f >= b * 0.9975) wins++; }
+  return { corr, down: cap(dn), up: cap(up), win: tot ? wins / tot * 100 : null };
 }
 
 function annualDivs(e) {
@@ -89,7 +120,7 @@ function pctRank(arr, v, higherBetter = true) {
   return higherBetter ? p : 100 - p;
 }
 
-export function gradeAll(funds) {
+export function gradeAll(funds, prevGrades = {}) {
   const by = Object.fromEntries(funds.map(e => [e.s, e]));
   const now = Date.now() / 1000;
   const S = {};
@@ -119,6 +150,10 @@ export function gradeAll(funds) {
     const b = by[sym]; const ser = b && trSeries(b);
     return (benchCache[k] = ser ? windowStats(ser, years) : null);
   }
+  const benchSer = {};
+  const bSeries = sym => sym in benchSer ? benchSer[sym] : (benchSer[sym] = by[sym] ? trSeries(by[sym]) : null);
+  // liquidity peers (dollar volume) across all funds
+  const dvol = funds.filter(e => e.adv && e.price).map(e => Math.log10(e.adv * e.price));
 
   const out = {};
   for (const e of funds) {
@@ -135,14 +170,23 @@ export function gradeAll(funds) {
     // 1. performance vs benchmark (and vs category peers)
     const perfAbs = excess != null ? clamp(66 + excess * 4) : 50;
     const perfPeer = pctRank(pe.tr, st.tr);
-    const perf = Math.round(excess != null ? perfAbs * 0.65 + perfPeer * 0.35 : perfPeer);
+    const bser = isBench ? null : bSeries(bsym);
+    const rel = bser ? relStats(st.seg, bser) : null;
+    const winRate = rel?.win ?? null;
+    const perf = Math.round(excess != null
+      ? perfAbs * 0.5 + perfPeer * 0.25 + (winRate != null ? clamp(winRate * 1.2) : (isBench ? 100 : perfPeer)) * 0.25
+      : perfPeer);
 
     // 2. risk: volatility and worst drawdown against category peers
     const sharpe = st.vol > 0 ? (st.tr - 3) / st.vol : 0;
-    const risk = Math.round(pctRank(pe.sh, sharpe) * 0.5 + pctRank(pe.vol, st.vol, false) * 0.25 + pctRank(pe.mdd, st.mdd) * 0.25);
+    const base = pctRank(pe.sh, sharpe) * 0.4 + pctRank(pe.vol, st.vol, false) * 0.2 + pctRank(pe.mdd, st.mdd) * 0.2;
+    const downCap = rel?.down ?? (isBench ? 100 : null);
+    const dcScore = downCap == null ? 50 : clamp(50 + (100 - downCap) * 0.8);   // falls less than the benchmark in down weeks
+    const recScore = st.underwater ? 20 : st.rec == null ? 70 : clamp(100 - st.rec * 0.8);
+    const risk = Math.round(base + dcScore * 0.12 + recScore * 0.08);
 
     // 3. income quality
-    let income = null, divGrowth = null, cuts = 0;
+    let income = null, divGrowth = null, cuts = 0, payTrend = null;
     const pays = e.ttm > 0 && e.y > 0;
     if (pays) {
       const yScore = clamp(pctRank(pe.y, e.y) * 0.7 + clamp(e.y * 8) * 0.3);
@@ -155,11 +199,20 @@ export function gradeAll(funds) {
       }
       const grow = divGrowth == null ? 50 : clamp(50 + divGrowth * 4);
       const steady = ad.length >= 3 ? clamp(100 - cuts * 30) : 60;
-      income = Math.round(yScore * 0.35 + sustain * 0.3 + grow * 0.25 + steady * 0.1);
+      // payout momentum: last 12 months vs. the 12 before
+      const prev12 = (e.dv || []).filter(d => d[0] > now - 2 * YEAR && d[0] <= now - YEAR).reduce((a, d) => a + d[1], 0);
+      payTrend = prev12 > 0 && e.ttm > 0 ? (e.ttm / prev12 - 1) * 100 : null;
+      const mom = payTrend == null ? 55 : clamp(55 + payTrend * 1.5);
+      income = Math.round(yScore * 0.3 + sustain * 0.3 + grow * 0.2 + steady * 0.1 + mom * 0.1);
     }
 
     // 4. cost
-    const cost = e.er != null ? Math.round(clamp(100 - e.er * 55)) : 50;
+    let cost = e.er != null ? clamp(100 - e.er * 55) : 50;
+    // paying up for an index look-alike: moves almost exactly like the benchmark but costs more
+    const bEr = by[bsym]?.er ?? 0.05;
+    let lookalike = false;
+    if (rel && rel.corr > 0.97 && e.er != null && e.er - bEr > 0.2) { lookalike = true; cost = Math.min(cost, clamp(60 - (e.er - bEr) * 40)); }
+    cost = Math.round(cost);
 
     // 5. tax efficiency (estimated from fund type and payout size)
     let tax = TAX_BASE[e.c] ?? 75;
@@ -168,13 +221,24 @@ export function gradeAll(funds) {
     if (e.y && e.y > 3 && tax > 45 && e.c !== 'bonds') tax -= Math.min(25, (e.y - 3) * 2);
     tax = Math.round(clamp(tax));
 
-    // 6. size and track record
+    // 6. trading and liquidity: average dollar volume and bid-ask spread
+    const dv$ = e.adv && e.price ? e.adv * e.price : null;
+    const volScore = dv$ ? pctRank(dvol, Math.log10(dv$)) : 15;
+    const sprScore = e.spr != null ? clamp(100 - e.spr * 120) : null;
+    const liq = Math.round(sprScore != null ? volScore * 0.6 + sprScore * 0.4 : volScore);
+
+    // 7. size, flows and track record
     const aumScore = e.aum ? clamp((Math.log10(e.aum) - 7) / (10.5 - 7) * 100) : 30;
-    const size = Math.round(aumScore * 0.7 + clamp(x.age / 10 * 100) * 0.3);
+    // flows: asset growth beyond what price moves explain, vs. last grading snapshot (needs history)
+    const pg = prevGrades[e.s];
+    let flow = null;
+    if (pg && pg.aum && e.aum && pg.px && e.price) flow = ((e.aum / pg.aum) / (e.price / pg.px) - 1) * 100;
+    const flowScore = flow == null ? 50 : clamp(50 + flow * 2.5);
+    const size = Math.round(aumScore * 0.55 + clamp(x.age / 10 * 100) * 0.25 + flowScore * 0.2);
 
     const style = ['dividend', 'option-income', 'real-estate', 'bonds'].includes(e.c) || (e.y || 0) >= 4 ? 'income' : 'growth';
     const W = { ...WEIGHTS[style] };
-    const P = { perf, income, risk, cost, tax, size };
+    const P = { perf, income, risk, cost, tax, liq, size };
     if (income == null) { W.perf += W.income; W.income = 0; }
     let tot = 0, wsum = 0;
     for (const k in W) if (W[k] && P[k] != null) { tot += P[k] * W[k]; wsum += W[k]; }
@@ -191,6 +255,10 @@ export function gradeAll(funds) {
       p: P, w: W,
       win: +x.win.toFixed(1), tr: +st.tr.toFixed(1), pr: +st.pr.toFixed(1), btr: bs ? +bs.tr.toFixed(1) : null, ex: excess != null ? +excess.toFixed(1) : null,
       vol: +st.vol.toFixed(1), mdd: +st.mdd.toFixed(1), dg: divGrowth != null ? +divGrowth.toFixed(1) : null, cuts,
+      corr: rel ? +rel.corr.toFixed(3) : null, dcap: rel?.down != null ? +rel.down.toFixed(0) : null, ucap: rel?.up != null ? +rel.up.toFixed(0) : null,
+      wr: winRate != null ? +winRate.toFixed(0) : null, rec: st.rec, uw: st.underwater || undefined, pt: payTrend != null ? +payTrend.toFixed(1) : null,
+      look: lookalike || undefined, dvol: dv$ ? Math.round(dv$) : null, spr: e.spr ?? null, flow: flow != null ? +flow.toFixed(1) : null,
+      aum: e.aum || null, px: e.price || null,
     };
   }
   return out;

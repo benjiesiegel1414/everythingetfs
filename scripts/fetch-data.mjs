@@ -98,7 +98,9 @@ async function quotes(syms) {
       out[q.symbol] = {
         price: q.regularMarketPrice, chg: q.regularMarketChangePercent,
         ln: q.longName || undefined, ft: q.firstTradeDateMilliseconds ? Math.floor(q.firstTradeDateMilliseconds / 1000) : undefined,
-        aum: q.netAssets || undefined, er: q.netExpenseRatio ?? undefined, qt: Math.floor(Date.now() / 1000)
+        aum: q.netAssets || undefined, er: q.netExpenseRatio ?? undefined,
+        adv: q.averageDailyVolume3Month || undefined,
+        spr: q.bid > 0 && q.ask > q.bid && (q.ask - q.bid) / ((q.ask + q.bid) / 2) < 0.05 ? +((q.ask - q.bid) / ((q.ask + q.bid) / 2) * 100).toFixed(3) : undefined, qt: Math.floor(Date.now() / 1000)
       };
     }
     await sleep(250);

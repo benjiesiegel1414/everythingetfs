@@ -1,7 +1,7 @@
 // Builds the static site into ./dist from data/universe.json
 import fs from 'node:fs';
 import path from 'node:path';
-import { gradeAll, PILLARS, WEIGHTS, CUTS, BENCH, BENCH_DEFAULT } from './grade.mjs';
+import { gradeAll, PILLARS, WEIGHTS, CUTS, BENCH, BENCH_DEFAULT, GRADE_VERSION } from './grade.mjs';
 
 const SITE = 'https://everythingetfs.com';
 const GA = process.env.GA_ID || '';
@@ -86,8 +86,8 @@ const ALL = U.etfs.filter(e => e.price).map(e => {
 /* ---------------- EverythingETFs Grade (re-graded weekly) ---------------- */
 let EGF = null;
 try { EGF = JSON.parse(fs.readFileSync('data/ee-grades.json', 'utf8')); } catch (e) {}
-const regrade = process.env.FORCE_GRADE || !EGF || (Date.now() - Date.parse(EGF.graded)) > 6.5 * 86400000;
-if (regrade) { EGF = { graded: new Date().toISOString(), grades: gradeAll(ALL) }; fs.mkdirSync('data', { recursive: true }); fs.writeFileSync('data/ee-grades.json', JSON.stringify(EGF)); console.log('re-graded', Object.keys(EGF.grades).length); }
+const regrade = process.env.FORCE_GRADE || !EGF || EGF.v !== GRADE_VERSION || (Date.now() - Date.parse(EGF.graded)) > 6.5 * 86400000;
+if (regrade) { EGF = { v: GRADE_VERSION, graded: new Date().toISOString(), grades: gradeAll(ALL, (EGF && EGF.grades) || {}) }; fs.mkdirSync('data', { recursive: true }); fs.writeFileSync('data/ee-grades.json', JSON.stringify(EGF)); console.log('re-graded', Object.keys(EGF.grades).length); }
 const EG = EGF.grades;
 const GRADED_ON = new Date(EGF.graded).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
 ALL.forEach(e => { e.eg = EG[e.s] || { nr: 'Not graded yet.' }; e.g = e.eg.g || null; e.sc = e.eg.sc ?? null; });
@@ -183,9 +183,12 @@ function gradeWhy(e) {
   const ks = Object.keys(P).filter(k => P[k] != null && W[k] > 0);
   const strong = ks.filter(k => P[k] >= 75).sort((a, b) => P[b] - P[a]).slice(0, 2);
   const weak = ks.filter(k => P[k] <= 40).sort((a, b) => P[a] - P[b]).slice(0, 2);
-  const say = { perf: 'returns', income: 'income quality', risk: 'risk-adjusted returns', cost: 'low fees', tax: 'tax efficiency', size: 'size and track record' };
+  const say = { perf: 'returns', income: 'income quality', risk: 'downside protection', cost: 'low fees', tax: 'tax efficiency', liq: 'easy, cheap trading', size: 'size and track record' };
   if (strong.length) out.push(`Strongest: ${strong.map(k => say[k]).join(' and ')}.`);
-  if (weak.length) out.push(`Holding it back: ${weak.map(k => k === 'cost' ? 'higher fees' : k === 'perf' ? 'returns' : say[k]).join(' and ')}.`);
+  if (weak.length) out.push(`Holding it back: ${weak.map(k => k === 'cost' ? 'higher fees' : k === 'perf' ? 'returns' : k === 'liq' ? 'thin trading volume' : k === 'risk' ? 'bigger drops in bad markets' : say[k]).join(' and ')}.`);
+  if (x.dcap != null && x.bench && x.bench !== e.s && x.dcap >= 0) out.push(`In weeks ${x.bench} fell, ${e.s} fell ${x.dcap < 95 ? 'less' : x.dcap > 105 ? 'more' : 'about the same'}: ${x.dcap}% of the drop on average.`);
+  if (x.wr != null && x.bench !== e.s) out.push(`Beat or matched ${x.bench} in ${x.wr}% of rolling 12-month periods.`);
+  if (x.look) out.push(`Moves almost exactly like ${x.bench} (${(x.corr * 100).toFixed(0)}% correlation) but charges more, so it loses points on value.`);
   if (x.dg != null && W.income >= 25) out.push(`Dividend ${x.dg >= 0 ? 'growth' : 'change'}: ${x.dg >= 0 ? '+' : ''}${x.dg.toFixed(1)}% a year${x.cuts ? `, with ${x.cuts} payout cut${x.cuts > 1 ? 's' : ''} of 20%+` : ''}.`);
   return out;
 }
@@ -233,7 +236,7 @@ fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, e
 <div class="card"><div class="sh2"><h2 style="font-size:20px">Top 1-year returns</h2><a href="/etfs?sort=r1">See all</a></div><div class="lst">${gain.map(e => li(e, [pct(e.r1), cls(e.r1)])).join('')}</div></div>
 <div class="card"><div class="sh2"><h2 style="font-size:20px">Newest ETFs</h2><a href="/new-etfs">See all</a></div><div class="lst">${newl.map(e => li(e, [new Date(e.ft * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }), ''])).join('')}</div></div>
 </div></div>
-<div class="sec"><div class="sh"><h2>Top-rated ETFs this week</h2><p>Every ETF graded A+ to F on returns, income, risk, cost, taxes and size. <a href="/methodology" style="color:#13804A;font-weight:700">How it works</a></p></div><div class="trg">${RATED.filter(e => e.aum > 1e9).slice(0, 12).map(e => `<a href="/etf/${e.s.toLowerCase()}"><span class="hgr ${gcl(e.g)}" style="margin:0">${e.g}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em>${e.sc.toFixed(0)}</em></a>`).join('')}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/top-rated">See all top-rated ETFs →</a></p></div>
+<div class="sec"><div class="sh"><h2>Top-rated ETFs this week</h2><p>Every ETF graded A+ to F on returns, income, risk, cost, taxes, liquidity and size. <a href="/methodology" style="color:#13804A;font-weight:700">How it works</a></p></div><div class="trg">${RATED.filter(e => e.aum > 1e9).slice(0, 12).map(e => `<a href="/etf/${e.s.toLowerCase()}"><span class="hgr ${gcl(e.g)}" style="margin:0">${e.g}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em>${e.sc.toFixed(0)}</em></a>`).join('')}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/top-rated">See all top-rated ETFs →</a></p></div>
 <div class="sec"><div class="sh"><h2>Browse by category</h2><p>From dividend payers to Bitcoin funds.</p></div><div class="cats">${cats}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/categories">All categories →</a></p></div>
 <div class="sec"><div class="sh"><h2>Browse by issuer</h2><p>Every fund family, from Vanguard to the newest launch shops.</p></div><div class="pills" style="justify-content:center">${ISS_LIST.slice(0, 24).map(([n, a]) => `<a href="/issuer/${issSlug[n]}">${esc(n)}<em>${a.length}</em></a>`).join('')}</div></div>
 </div>`));
@@ -296,7 +299,7 @@ write('issuers/index.html', page({ title: 'ETF Issuers: Every Fund Family', desc
   const top = RATED.slice(0, 100);
   const dist = {}; RATED.forEach(e => { const k = e.g[0]; dist[k] = (dist[k] || 0) + 1; });
   const catSecs = CAT_ORDER.filter(c => c !== 'leveraged').map(c => { const a = RATED.filter(e => e.c === c).slice(0, 10); return a.length ? `<div class="card" style="margin-top:22px" id="${c}"><div class="sh2"><h2 style="font-size:22px">Top-rated ${CAT_NAME[c]} ETFs</h2><a href="/category/${c}">All ${CAT_NAME[c]} →</a></div><div class="tbw"><table class="t">${head}<tbody>${a.map(row).join('')}</tbody></table></div></div>` : ''; }).join('');
-  write('top-rated/index.html', page({ title: `Top-Rated ETFs: Every ETF Graded A+ to F (${GRADED_ON})`, desc: `The highest-rated ETFs by EverythingETFs Grade, out of ${RATED.length.toLocaleString()} graded funds. Scored on returns vs. benchmark, income, risk, cost, tax efficiency and size. Updated weekly.`, canon: '/top-rated' },
+  write('top-rated/index.html', page({ title: `Top-Rated ETFs: Every ETF Graded A+ to F (${GRADED_ON})`, desc: `The highest-rated ETFs by EverythingETFs Grade, out of ${RATED.length.toLocaleString()} graded funds. Scored on returns vs. benchmark, income, downside risk, cost, tax efficiency, liquidity and size. Updated weekly.`, canon: '/top-rated' },
     `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Top Rated</div><h1>Top-Rated ETFs</h1><p>We grade ${RATED.length.toLocaleString()} U.S. ETFs from A+ to F every week. These are the best of them, overall and in every category. <a href="/methodology" style="color:#13804A;font-weight:700">See how grades work →</a></p></div></div>
 <div class="w" style="margin-top:26px">
 <div class="gdist">${['A', 'B', 'C', 'D', 'F'].map(k => `<div><span class="hgr ${gcl(k)}" style="margin:0">${k}</span><b>${(dist[k] || 0).toLocaleString()}</b><small>ETFs</small></div>`).join('')}<div><span class="hgr gnr" style="margin:0">NR</span><b>${(N - RATED.length).toLocaleString()}</b><small>not rated</small></div></div>
@@ -312,26 +315,32 @@ ${catSecs}
   const wrow = st => PILLARS.map(([k, n]) => `<td>${WEIGHTS[st][k]}%</td>`).join('');
   const body = `
 <p><b>The EverythingETFs Grade</b> is a single A+ to F rating for every U.S.-listed ETF we can measure. It answers one question: <i>for an investor holding this fund today, how good has it been, and how well is it built?</i> Every fund is re-graded every week from the same data and the same rules. Nobody can pay for a grade.</p>
-<p>This week we graded <b>${RATED.length.toLocaleString()}</b> ETFs. Another ${(N - RATED.length).toLocaleString()} are listed as <b>NR (not rated)</b>, mostly because they are less than a year old or are daily-reset leveraged and inverse funds.</p>
-<h2>The six pillars</h2>
-<p>Each fund gets a 0 to 100 score on six pillars. The pillars are then weighted based on what the fund is built to do, and the weighted total becomes the letter grade.</p>
+<p>The grade blends <b>more than 25 measurements</b> across seven pillars. This week we graded <b>${RATED.length.toLocaleString()}</b> ETFs. Another ${(N - RATED.length).toLocaleString()} are listed as <b>NR (not rated)</b>, mostly because they are less than a year old or are daily-reset leveraged and inverse funds.</p>
+<h2>The seven pillars</h2>
+<p>Each fund gets a 0 to 100 score on seven pillars. The pillars are weighted based on what the fund is built to do, and the weighted total becomes the letter grade.</p>
 <h3>1. Performance vs. benchmark</h3>
 <p>We rebuild each fund's <b>total return</b> from its weekly prices with every distribution reinvested, then annualize it over the longest window available: 5 years, or since launch for younger funds. We compare it with a benchmark fund over the exact same dates:</p>
 <ul><li>U.S. stock funds, including dividend, growth, sector, thematic and covered call funds: <b>VOO</b> (S&amp;P 500)</li><li>International stock funds: <b>VXUS</b></li><li>Bond funds: <b>AGG</b></li><li>Real estate funds: <b>VNQ</b></li><li>Commodity funds: <b>DBC</b></li><li>Crypto funds: <b>IBIT</b></li></ul>
-<p>Matching the benchmark scores 66. Each percentage point a year of out- or under-performance moves the score 4 points. That counts for 65% of the pillar. The other 35% is the fund's percentile rank against funds in its own category. Covered call funds are compared with the S&amp;P 500 on purpose: an income fund should be judged on what you actually earned, payouts included, against simply owning the index.</p>
+<p>This pillar blends three measurements:</p>
+<ul><li><b>Excess return (50%)</b>: matching the benchmark scores 66, and each point a year above or below moves the score 4 points.</li><li><b>Category rank (25%)</b>: the fund's return percentile among funds in its own category.</li><li><b>Consistency (25%)</b>: the share of rolling 12-month periods in which the fund beat or matched its benchmark. A fund that won big once and lagged every other year does not score like a fund that wins year after year.</li></ul>
+<p>Covered call funds are compared with the S&amp;P 500 on purpose: an income fund should be judged on what you actually earned, payouts included, against simply owning the index.</p>
 <h3>2. Income quality</h3>
 <p>For funds that pay a distribution, we look past the headline yield:</p>
-<ul><li><b>Yield (35%)</b>: trailing 12-month yield, ranked against its category.</li><li><b>Sustainability (30%)</b>: the share price return over the window. A fund paying 15% while its price melts away scores poorly here. This is how we catch price decay.</li><li><b>Dividend growth (25%)</b>: compound annual growth of full calendar-year payouts over up to five years.</li><li><b>Consistency (10%)</b>: we deduct for every year the payout dropped 20% or more.</li></ul>
-<h3>3. Risk and drawdowns</h3>
-<p>We score each fund against its category peers on return per unit of risk (a Sharpe-style ratio, 50%), weekly volatility (25%) and the deepest peak-to-trough drop over the window (25%). Bond funds are compared with bond funds and crypto funds with crypto funds, so every fund is judged against its peers.</p>
-<h3>4. Cost</h3>
-<p>The net expense ratio. A fund charging 0.03% scores about 98; one charging 1% scores about 45. Fees are one of the few things that reliably predict future returns.</p>
+<ul><li><b>Yield (30%)</b>: trailing 12-month yield, ranked against its category.</li><li><b>Sustainability (30%)</b>: the share price return over the window. A fund paying 15% while its price melts away scores poorly here. This is how we catch price decay.</li><li><b>Dividend growth (20%)</b>: compound annual growth of full calendar-year payouts over up to five years.</li><li><b>Consistency (10%)</b>: we deduct for every year the payout dropped 20% or more.</li><li><b>Payout momentum (10%)</b>: the last 12 months of payouts compared with the 12 months before.</li></ul>
+<h3>3. Risk and downside protection</h3>
+<p>Every fund is compared with funds in its own category, so bond funds are judged against bond funds and crypto funds against crypto funds:</p>
+<ul><li><b>Return per unit of risk (40%)</b>: a Sharpe-style ratio.</li><li><b>Volatility (20%)</b>: how much the fund swings from week to week.</li><li><b>Worst drop (20%)</b>: the deepest peak-to-trough decline.</li><li><b>Downside capture (12%)</b>: in the weeks the benchmark fell, how much the fund fell on average. 70% means it took 70% of the hit.</li><li><b>Recovery (8%)</b>: how many weeks it took to climb back to its old high after the worst drop. Funds still well below that high score lowest.</li></ul>
+<h3>4. Cost and value</h3>
+<p>Mostly the net expense ratio: a fund charging 0.03% scores about 98, and one charging 1% scores about 45. We also check for <b>index look-alikes</b>. If a fund moves almost exactly like its benchmark (more than 97% correlated week to week) but charges 0.20% or more extra, its cost score is capped, because you could own nearly the same thing for less.</p>
 <h3>5. Tax efficiency (estimated)</h3>
 <p>How the fund's payouts are usually taxed in a regular brokerage account, estimated from the fund's structure and type:</p>
 <ul><li>Broad stock index funds, which mostly pay qualified dividends and rarely distribute capital gains, score highest.</li><li>Covered call and option income funds, taxable bond funds and REIT funds, which mostly pay ordinary income, score lower.</li><li>Commodity funds (K-1 forms or collectibles rates) and leveraged funds score lowest.</li><li>Municipal bond funds score near the top because their income is generally federal tax-free.</li></ul>
 <p>Stock funds yielding above 3% lose some points, since a bigger payout means a bigger yearly tax bill. This pillar is an estimate. Check each fund's tax documents, and in an IRA or Roth it matters much less.</p>
-<h3>6. Size and track record</h3>
-<p>Total assets (70%, on a log scale, so a $10 billion fund is not 10 times better than a $1 billion one) and years since launch (30%, capped at 10 years). Bigger, older funds tend to trade with tighter spreads and are less likely to close.</p>
+<h3>6. Trading and liquidity</h3>
+<p>What it costs to actually get in and out. We rank each fund's <b>average daily dollar volume</b> over the last three months against every ETF (60%) and score its <b>bid-ask spread</b> (40%). A wide spread is a hidden fee you pay every time you trade.</p>
+<h3>7. Size, flows and track record</h3>
+<ul><li><b>Total assets (55%)</b>, on a log scale, so a $10 billion fund is not 10 times better than a $1 billion one.</li><li><b>Years since launch (25%)</b>, capped at 10 years.</li><li><b>Money flows (20%)</b>: whether investors are adding money or pulling it out. We compare the change in assets since the last weekly grading with the change in price, so market moves don't count as flows.</li></ul>
+<p>Bigger, older funds with steady inflows tend to trade with tighter spreads and are less likely to close.</p>
 <h2>Weights: income funds vs. growth funds</h2>
 <p>Dividend, covered call, bond and real estate funds, plus any fund yielding 4% or more, use <b>income</b> weights. Everything else uses <b>growth</b> weights. A fund that pays no distribution moves its income weight to performance.</p>
 <div class="tbw"><table class="t"><thead><tr><th style="text-align:left">Style</th>${PILLARS.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody><tr><td style="text-align:left"><b>Income funds</b></td>${wrow('income')}</tr><tr><td style="text-align:left"><b>Growth and core funds</b></td>${wrow('growth')}</tr></tbody></table></div>
@@ -344,7 +353,7 @@ ${catSecs}
 <h2>Data and schedule</h2>
 <p>Prices, distributions, assets and expense ratios come from public market data and refresh every trading day. Grades are recalculated every week, most recently on <b>${GRADED_ON}</b>. A fund's grade can change from week to week as its returns, yield and assets change.</p>
 <p style="color:#8A948E;font-size:13px">The EverythingETFs Grade is an educational, data-driven summary of past results and fund features. It is not investment advice or a recommendation to buy or sell any security. Past performance does not guarantee future results. Always read a fund's prospectus before investing.</p>`;
-  simple('methodology/index.html', 'How We Grade Every ETF: The EverythingETFs Grade Methodology', `How the EverythingETFs Grade rates ${RATED.length.toLocaleString()} ETFs from A+ to F on six pillars: returns vs. benchmark, income quality, risk, cost, tax efficiency and size.`, 'How we grade every ETF', 'Six pillars, one letter, re-graded every week.', body);
+  simple('methodology/index.html', 'How We Grade Every ETF: The EverythingETFs Grade Methodology', `How the EverythingETFs Grade rates ${RATED.length.toLocaleString()} ETFs from A+ to F on seven pillars: returns vs. benchmark, income quality, downside risk, cost, tax efficiency, liquidity and size.`, 'How we grade every ETF', 'Seven pillars, more than 25 measurements, one letter, re-graded every week.', body);
 }
 
 /* ---------------- compare ---------------- */
@@ -380,7 +389,7 @@ for (const e of ALL) {
     e.r5 != null ? `Over five years, the price has ${e.r5 >= 0 ? 'grown' : 'declined'} about ${Math.abs(e.r5).toFixed(1)}% per year.` : '',
   ].filter(Boolean).join(' ');
   const faq = [
-    [`What is ${T}'s EverythingETFs grade?`, e.g ? `${T} has an EverythingETFs Grade of ${e.g} (${e.sc.toFixed(0)} out of 100), better than ${e.beat}% of the ETFs we grade. The grade combines performance against its benchmark, income quality, risk, cost, tax efficiency and size, and is updated weekly.` : `${T} is not rated yet. ${e.eg.nr}`],
+    [`What is ${T}'s EverythingETFs grade?`, e.g ? `${T} has an EverythingETFs Grade of ${e.g} (${e.sc.toFixed(0)} out of 100), better than ${e.beat}% of the ETFs we grade. The grade combines performance against its benchmark, income quality, downside risk, cost, tax efficiency, trading liquidity and size, and is updated weekly.` : `${T} is not rated yet. ${e.eg.nr}`],
     [`What is ${T}'s dividend yield?`, e.y ? `${T} has a trailing 12-month dividend yield of ${e.y.toFixed(2)}%, based on ${money(e.ttm)} in distributions per share and a price of ${money(e.price)}.` : `${T} has not paid a dividend in the last 12 months.`],
     [`How often does ${T} pay dividends?`, e.f ? `${T} paid ${e.npay} distribution${e.npay === 1 ? '' : 's'} in the last 12 months, which means it pays ${e.f.toLowerCase()}.` : `${T} has not paid a distribution in the last 12 months.`],
     [`How has ${T} performed?`, e.r1 != null ? `${T}'s share price changed ${pct(e.r1)} over the past year${e.r3 != null ? ` and ${pct(e.r3)} per year over three years` : ''}.` : `${T} launched recently and does not have a full year of performance yet.`],
