@@ -1,0 +1,643 @@
+{
+ "updated": "2026-12-08",
+ "aristocrats": [
+  {
+   "s": "DOV",
+   "n": "Dover",
+   "sec": "Industrials"
+  },
+  {
+   "s": "EMR",
+   "n": "Emerson Electric",
+   "sec": "Industrials"
+  },
+  {
+   "s": "GPC",
+   "n": "Genuine Parts",
+   "sec": "Consumer Discretionary"
+  },
+  {
+   "s": "PG",
+   "n": "Procter & Gamble",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "CINF",
+   "n": "Cincinnati Financial",
+   "sec": "Financials"
+  },
+  {
+   "s": "KO",
+   "n": "Coca-Cola",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "JNJ",
+   "n": "Johnson & Johnson",
+   "sec": "Health Care"
+  },
+  {
+   "s": "CL",
+   "n": "Colgate-Palmolive",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "ITW",
+   "n": "Illinois Tool Works",
+   "sec": "Industrials"
+  },
+  {
+   "s": "LOW",
+   "n": "Lowe's",
+   "sec": "Consumer Discretionary"
+  },
+  {
+   "s": "NDSN",
+   "n": "Nordson",
+   "sec": "Industrials"
+  },
+  {
+   "s": "HRL",
+   "n": "Hormel Foods",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "FRT",
+   "n": "Federal Realty Investment Trust",
+   "sec": "Real Estate"
+  },
+  {
+   "s": "SWK",
+   "n": "Stanley Black & Decker",
+   "sec": "Industrials"
+  },
+  {
+   "s": "SYY",
+   "n": "Sysco",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "PPG",
+   "n": "PPG Industries",
+   "sec": "Materials"
+  },
+  {
+   "s": "TGT",
+   "n": "Target",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "GWW",
+   "n": "W.W. Grainger",
+   "sec": "Industrials"
+  },
+  {
+   "s": "ABBV",
+   "n": "AbbVie",
+   "sec": "Health Care"
+  },
+  {
+   "s": "ABT",
+   "n": "Abbott Laboratories",
+   "sec": "Health Care"
+  },
+  {
+   "s": "BDX",
+   "n": "Becton, Dickinson and Company",
+   "sec": "Health Care"
+  },
+  {
+   "s": "KMB",
+   "n": "Kimberly-Clark",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "PEP",
+   "n": "PepsiCo",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "ADM",
+   "n": "Archer-Daniels-Midland",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "NUE",
+   "n": "Nucor",
+   "sec": "Materials"
+  },
+  {
+   "s": "SPGI",
+   "n": "S&P Global",
+   "sec": "Financials"
+  },
+  {
+   "s": "WMT",
+   "n": "Walmart",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "ED",
+   "n": "Consolidated Edison",
+   "sec": "Utilities"
+  },
+  {
+   "s": "ADP",
+   "n": "Automatic Data Processing",
+   "sec": "Industrials"
+  },
+  {
+   "s": "MCD",
+   "n": "McDonald's",
+   "sec": "Consumer Discretionary"
+  },
+  {
+   "s": "PNR",
+   "n": "Pentair",
+   "sec": "Industrials"
+  },
+  {
+   "s": "CLX",
+   "n": "Clorox",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "MDT",
+   "n": "Medtronic",
+   "sec": "Health Care"
+  },
+  {
+   "s": "SHW",
+   "n": "Sherwin-Williams",
+   "sec": "Materials"
+  },
+  {
+   "s": "BEN",
+   "n": "Franklin Resources",
+   "sec": "Financials"
+  },
+  {
+   "s": "AFL",
+   "n": "Aflac",
+   "sec": "Financials"
+  },
+  {
+   "s": "APD",
+   "n": "Air Products and Chemicals",
+   "sec": "Materials"
+  },
+  {
+   "s": "CTAS",
+   "n": "Cintas",
+   "sec": "Industrials"
+  },
+  {
+   "s": "XOM",
+   "n": "Exxon Mobil",
+   "sec": "Energy"
+  },
+  {
+   "s": "AMCR",
+   "n": "Amcor",
+   "sec": "Materials"
+  },
+  {
+   "s": "ATO",
+   "n": "Atmos Energy",
+   "sec": "Utilities"
+  },
+  {
+   "s": "BF-B",
+   "n": "Brown-Forman",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "CAH",
+   "n": "Cardinal Health",
+   "sec": "Health Care"
+  },
+  {
+   "s": "MKC",
+   "n": "McCormick",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "TROW",
+   "n": "T. Rowe Price",
+   "sec": "Financials"
+  },
+  {
+   "s": "CVX",
+   "n": "Chevron",
+   "sec": "Energy"
+  },
+  {
+   "s": "ERIE",
+   "n": "Erie Indemnity",
+   "sec": "Financials"
+  },
+  {
+   "s": "AOS",
+   "n": "A. O. Smith",
+   "sec": "Industrials"
+  },
+  {
+   "s": "ECL",
+   "n": "Ecolab",
+   "sec": "Materials"
+  },
+  {
+   "s": "WST",
+   "n": "West Pharmaceutical Services",
+   "sec": "Health Care"
+  },
+  {
+   "s": "BRO",
+   "n": "Brown & Brown",
+   "sec": "Financials"
+  },
+  {
+   "s": "CAT",
+   "n": "Caterpillar",
+   "sec": "Industrials"
+  },
+  {
+   "s": "CB",
+   "n": "Chubb",
+   "sec": "Financials"
+  },
+  {
+   "s": "LIN",
+   "n": "Linde",
+   "sec": "Materials"
+  },
+  {
+   "s": "ROP",
+   "n": "Roper Technologies",
+   "sec": "Information Technology"
+  },
+  {
+   "s": "ALB",
+   "n": "Albemarle",
+   "sec": "Materials"
+  },
+  {
+   "s": "ESS",
+   "n": "Essex Property Trust",
+   "sec": "Real Estate"
+  },
+  {
+   "s": "EXPD",
+   "n": "Expeditors International",
+   "sec": "Industrials"
+  },
+  {
+   "s": "NEE",
+   "n": "NextEra Energy",
+   "sec": "Utilities"
+  },
+  {
+   "s": "O",
+   "n": "Realty Income",
+   "sec": "Real Estate"
+  },
+  {
+   "s": "IBM",
+   "n": "IBM",
+   "sec": "Information Technology"
+  },
+  {
+   "s": "CHD",
+   "n": "Church & Dwight",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "GD",
+   "n": "General Dynamics",
+   "sec": "Industrials"
+  },
+  {
+   "s": "ES",
+   "n": "Eversource Energy",
+   "sec": "Utilities"
+  },
+  {
+   "s": "CHRW",
+   "n": "C.H. Robinson Worldwide",
+   "sec": "Industrials"
+  },
+  {
+   "s": "FDS",
+   "n": "FactSet Research Systems",
+   "sec": "Financials"
+  },
+  {
+   "s": "FAST",
+   "n": "Fastenal",
+   "sec": "Industrials"
+  },
+  {
+   "s": "SJM",
+   "n": "J.M. Smucker",
+   "sec": "Consumer Staples"
+  }
+ ],
+ "kings": [
+  {
+   "s": "MO",
+   "n": "Altria Group",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "ADM",
+   "n": "Archer-Daniels-Midland",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "CL",
+   "n": "Colgate-Palmolive",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "KO",
+   "n": "Coca-Cola",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "HRL",
+   "n": "Hormel Foods",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "KMB",
+   "n": "Kimberly-Clark",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "MZTI",
+   "n": "The Marzetti Company",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "PEP",
+   "n": "PepsiCo",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "PG",
+   "n": "Procter & Gamble",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "SYY",
+   "n": "Sysco",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "TGT",
+   "n": "Target",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "TR",
+   "n": "Tootsie Roll Industries",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "UVV",
+   "n": "Universal Corporation",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "WMT",
+   "n": "Walmart",
+   "sec": "Consumer Staples"
+  },
+  {
+   "s": "ABM",
+   "n": "ABM Industries",
+   "sec": "Industrials"
+  },
+  {
+   "s": "ADP",
+   "n": "Automatic Data Processing",
+   "sec": "Industrials"
+  },
+  {
+   "s": "CSL",
+   "n": "Carlisle Companies",
+   "sec": "Industrials"
+  },
+  {
+   "s": "DOV",
+   "n": "Dover",
+   "sec": "Industrials"
+  },
+  {
+   "s": "EMR",
+   "n": "Emerson Electric",
+   "sec": "Industrials"
+  },
+  {
+   "s": "GRC",
+   "n": "Gorman-Rupp",
+   "sec": "Industrials"
+  },
+  {
+   "s": "GWW",
+   "n": "W.W. Grainger",
+   "sec": "Industrials"
+  },
+  {
+   "s": "ITW",
+   "n": "Illinois Tool Works",
+   "sec": "Industrials"
+  },
+  {
+   "s": "MSA",
+   "n": "MSA Safety",
+   "sec": "Industrials"
+  },
+  {
+   "s": "NDSN",
+   "n": "Nordson",
+   "sec": "Industrials"
+  },
+  {
+   "s": "PH",
+   "n": "Parker-Hannifin",
+   "sec": "Industrials"
+  },
+  {
+   "s": "PNR",
+   "n": "Pentair",
+   "sec": "Industrials"
+  },
+  {
+   "s": "SWK",
+   "n": "Stanley Black & Decker",
+   "sec": "Industrials"
+  },
+  {
+   "s": "TNC",
+   "n": "Tennant Company",
+   "sec": "Industrials"
+  },
+  {
+   "s": "AWR",
+   "n": "American States Water",
+   "sec": "Utilities"
+  },
+  {
+   "s": "BKH",
+   "n": "Black Hills",
+   "sec": "Utilities"
+  },
+  {
+   "s": "CWT",
+   "n": "California Water Service Group",
+   "sec": "Utilities"
+  },
+  {
+   "s": "CDUAF",
+   "n": "Canadian Utilities",
+   "sec": "Utilities"
+  },
+  {
+   "s": "ED",
+   "n": "Consolidated Edison",
+   "sec": "Utilities"
+  },
+  {
+   "s": "FTS",
+   "n": "Fortis",
+   "sec": "Utilities"
+  },
+  {
+   "s": "HTO",
+   "n": "H2O America",
+   "sec": "Utilities"
+  },
+  {
+   "s": "MGEE",
+   "n": "MGE Energy",
+   "sec": "Utilities"
+  },
+  {
+   "s": "MSEX",
+   "n": "Middlesex Water",
+   "sec": "Utilities"
+  },
+  {
+   "s": "NWN",
+   "n": "Northwest Natural Holding",
+   "sec": "Utilities"
+  },
+  {
+   "s": "CBSH",
+   "n": "Commerce Bancshares",
+   "sec": "Financials"
+  },
+  {
+   "s": "CINF",
+   "n": "Cincinnati Financial",
+   "sec": "Financials"
+  },
+  {
+   "s": "FMCB",
+   "n": "Farmers & Merchants Bancorp",
+   "sec": "Financials"
+  },
+  {
+   "s": "RLI",
+   "n": "RLI Corp.",
+   "sec": "Financials"
+  },
+  {
+   "s": "SPGI",
+   "n": "S&P Global",
+   "sec": "Financials"
+  },
+  {
+   "s": "UBSI",
+   "n": "United Bankshares",
+   "sec": "Financials"
+  },
+  {
+   "s": "FUL",
+   "n": "H.B. Fuller",
+   "sec": "Materials"
+  },
+  {
+   "s": "NUE",
+   "n": "Nucor",
+   "sec": "Materials"
+  },
+  {
+   "s": "PPG",
+   "n": "PPG Industries",
+   "sec": "Materials"
+  },
+  {
+   "s": "RPM",
+   "n": "RPM International",
+   "sec": "Materials"
+  },
+  {
+   "s": "SON",
+   "n": "Sonoco Products",
+   "sec": "Materials"
+  },
+  {
+   "s": "SCL",
+   "n": "Stepan Company",
+   "sec": "Materials"
+  },
+  {
+   "s": "ABT",
+   "n": "Abbott Laboratories",
+   "sec": "Health Care"
+  },
+  {
+   "s": "ABBV",
+   "n": "AbbVie",
+   "sec": "Health Care"
+  },
+  {
+   "s": "BDX",
+   "n": "Becton, Dickinson and Company",
+   "sec": "Health Care"
+  },
+  {
+   "s": "JNJ",
+   "n": "Johnson & Johnson",
+   "sec": "Health Care"
+  },
+  {
+   "s": "GPC",
+   "n": "Genuine Parts",
+   "sec": "Consumer Discretionary"
+  },
+  {
+   "s": "LOW",
+   "n": "Lowe's",
+   "sec": "Consumer Discretionary"
+  },
+  {
+   "s": "MCD",
+   "n": "McDonald's",
+   "sec": "Consumer Discretionary"
+  },
+  {
+   "s": "NFG",
+   "n": "National Fuel Gas",
+   "sec": "Energy"
+  },
+  {
+   "s": "FRT",
+   "n": "Federal Realty Investment Trust",
+   "sec": "Real Estate"
+  }
+ ],
+ "notes": "Aristocrats: S&P 500 Dividend Aristocrats index (69 members; no changes at the January 2026 review). Kings: companies with 50+ consecutive years of dividend increases, compiled from public dividend records. Review in late January each year (S&P rebalance) and whenever our checks flag a cut. Kenvue (KVUE) removed after Kimberly-Clark completed its acquisition on Nov 2, 2026."
+}
