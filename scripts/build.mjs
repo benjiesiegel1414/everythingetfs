@@ -101,10 +101,15 @@ const POP = ['VOO', 'SPY', 'QQQ', 'SCHD', 'VTI', 'JEPI', 'JEPQ', 'IBIT', 'SMH', 
 /* ---------------- enrich ---------------- */
 const ALL = U.etfs.filter(e => e.price).map(e => {
   const name = (e.ln && e.ln.length > 6 ? e.ln : e.name).replace(/\s+/g, ' ').trim();
-  const y = e.price && e.ttm ? e.ttm / e.price * 100 : null;
+  // regular yield: strip one-time special / capital gain distributions from the trailing 12 months
+  let ttmReg = e.ttm, spec = 0;
+  { const now = Date.now() / 1000; const last = (e.dv || []).filter(d => d[0] > now - 365 * 86400);
+    if (last.length >= 3 && last.length < 40 && !/option|covered call|income|yield|premium|buywrite|buy-write|2x|3x|bitcoin|ether/i.test(e.ln || e.name || '')) { const sv = last.map(d => d[1]).sort((a, b) => a - b); const med = sv[Math.floor(sv.length / 2)]; for (const d of last) if (d[1] > med * 2.5) spec += d[1] - med; if (spec > 0) ttmReg = Math.max(0, (e.ttm || 0) - spec); } }
+  const y = e.price && ttmReg ? ttmReg / e.price * 100 : null;
+  const yAll = e.price && e.ttm ? e.ttm / e.price * 100 : null;
   const young = e.ft && (Date.now() / 1000 - e.ft) < 330 * 86400;
   const gr = GRADES[e.s];
-  return { ...e, name, i: issuer(name), c: category(name), y: y && y < 400 ? y : null, f: freq(e.npay || 0), young, tg: gr || null, g: null, pop: POP.includes(e.s) ? 50 - POP.indexOf(e.s) * .5 : 0 };
+  return { ...e, name, i: issuer(name), c: category(name), y: y && y < 400 ? y : null, yAll: yAll && yAll < 400 ? yAll : null, spec: spec > 0 ? spec : 0, ttmReg, f: freq(e.npay || 0), young, tg: gr || null, g: null, pop: POP.includes(e.s) ? 50 - POP.indexOf(e.s) * .5 : 0 };
 });
 /* ---------------- EverythingETFs Grade (re-graded weekly) ---------------- */
 let EGF = null;
@@ -620,7 +625,7 @@ for (const e of ALL) {
   ].filter(Boolean).join(' ');
   const faq = [
     [`What is ${T}'s EverythingETFs grade?`, e.g ? `${T} has an EverythingETFs Grade of ${e.g} (${e.sc.toFixed(0)} out of 100), better than ${e.beat}% of the ETFs we grade. The grade combines performance against its benchmark, income quality, downside risk, cost, tax efficiency, trading liquidity and size, and is updated weekly.` : `${T} is not rated yet. ${e.eg.nr}`],
-    [`What is ${T}'s dividend yield?`, e.y ? `${T} has a trailing 12-month dividend yield of ${e.y.toFixed(2)}%, based on ${money(e.ttm)} in distributions per share and a price of ${money(e.price)}.` : `${T} has not paid a dividend in the last 12 months.`],
+    [`What is ${T}'s dividend yield?`, e.y ? `${T} has a trailing 12-month dividend yield of ${e.y.toFixed(2)}%, based on ${money(e.ttmReg)} in regular distributions per share and a price of ${money(e.price)}.${e.spec ? ` Including a one-time special distribution of ${money(e.spec)}, the 12-month yield is ${e.yAll.toFixed(2)}%.` : ''}` : `${T} has not paid a dividend in the last 12 months.`],
     [`How often does ${T} pay dividends?`, e.f ? `${T} paid ${e.npay} distribution${e.npay === 1 ? '' : 's'} in the last 12 months, which means it pays ${e.f.toLowerCase()}.` : `${T} has not paid a distribution in the last 12 months.`],
     [`How has ${T} performed?`, e.r1 != null ? `${T}'s share price changed ${pct(e.r1)} over the past year${e.r3 != null ? ` and ${pct(e.r3)} per year over three years` : ''}.` : `${T} launched recently and does not have a full year of performance yet.`],
     ...(e.er != null ? [[`What is ${T}'s expense ratio?`, `${T} has a net expense ratio of ${(+e.er).toFixed(2)}%, which works out to about $${(+e.er * 100).toFixed(0)} a year on a $10,000 investment.`]] : []),
@@ -641,7 +646,7 @@ for (const e of ALL) {
 <div class="w"><div class="fmain"><div>
 <div class="card"><div class="ch"><div><h3>Price</h3><div id="fchg" style="font-size:13px;color:#56625B"></div></div><div class="tfs">${e.w && e.w.length > 52 ? '<button data-n="26">6M</button><button data-n="52" class="on">1Y</button><button data-n="156">3Y</button><button data-n="0">5Y</button>' : '<button data-n="0" class="on">Since launch</button>'}</div></div>
 <div id="fchart" data-w='${JSON.stringify(e.w || [])}' data-t='${JSON.stringify(e.wt || [])}' style="margin-top:12px">${spark(e.w ? e.w.slice(-52) : null, 800, 280, '#13804A', 'rgba(32,178,107,.10)')}</div>
-<div class="kp"><div><small>Dividend yield (TTM)</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b></div><div><small>1-year price return</small><b class="${cls(e.r1)}">${pct(e.r1)}</b></div><div><small>3-year (per year)</small><b class="${cls(e.r3)}">${pct(e.r3)}</b></div><div><small>5-year (per year)</small><b class="${cls(e.r5)}">${pct(e.r5)}</b></div></div></div>
+<div class="kp"><div><small>Dividend yield (TTM)</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b>${e.spec ? `<small style="display:block;font-size:11px;color:#8A948E">Excludes $${e.spec.toFixed(2)} special payout (${e.yAll.toFixed(2)}% with it)</small>` : ''}</div><div><small>1-year price return</small><b class="${cls(e.r1)}">${pct(e.r1)}</b></div><div><small>3-year (per year)</small><b class="${cls(e.r3)}">${pct(e.r3)}</b></div><div><small>5-year (per year)</small><b class="${cls(e.r5)}">${pct(e.r5)}</b></div></div></div>
 ${DISC}
 ${returnsCard(e)}
 <div style="margin-top:22px" id="grade">${gradeCard(e)}</div>
