@@ -295,7 +295,8 @@ async function main() {
   console.log('with price', priced, 'quotes', Object.keys(Q).length, 'history', Object.keys(H).length, '429s', n429);
   if (priced < list.length * 0.5) { console.log('too little data, failing so the live site is kept'); process.exit(1); }
   fs.mkdirSync('data', { recursive: true });
-  fs.writeFileSync('data/universe.json', JSON.stringify({ updated: new Date().toISOString(), etfs: res, stocks }));
+  let prevFilings; try { prevFilings = JSON.parse(fs.readFileSync('data/universe.json', 'utf8')).filings; } catch (e) {}
+  fs.writeFileSync('data/universe.json', JSON.stringify({ updated: new Date().toISOString(), etfs: res, stocks, filings: prevFilings }));
   if (process.env.GZ_OUT) { const zlib = await import('node:zlib'); fs.writeFileSync(process.env.GZ_OUT, zlib.gzipSync(fs.readFileSync('data/universe.json'), { level: 9 })); console.log('wrote', process.env.GZ_OUT); }
   await grades();
 }
