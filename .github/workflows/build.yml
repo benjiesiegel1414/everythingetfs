@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 22 * * 1-5'
-    - cron: '43 11 * * *'
+    - cron: '47 23 * * 1-5'
+    - cron: '43 12 * * *'
   workflow_dispatch:
 
 permissions:
@@ -32,8 +32,10 @@ jobs:
           path: data
           key: etf-data-${{ github.run_id }}
           restore-keys: etf-data-
-      - name: Fetch market data
+      - name: Get market data
         run: node scripts/fetch-data.mjs
+        env:
+          DATA_POINTER: 1qKgmVk41lCjkUdp1rmPlYH1nJEq-aHG2q-UMvShy_8g
       - name: Save data for next run
         uses: actions/cache/save@v4
         with:
