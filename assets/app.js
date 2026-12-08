@@ -32,21 +32,39 @@
     }
     return out.sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
   }
+  let SIDX = null; const loadSite = () => SIDX || (SIDX = fetch('/data/site-index.json').then(r => r.json()).then(a => a.filter(d => d.y !== 'ETF')).catch(() => []));
+  const STOPW = new Set('a an and are as at be best by can do does for from how i if in is it my of on or should the to what when where which who why will with you your etf etfs'.split(' '));
+  const toks = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !STOPW.has(w)).map(w => w.replace(/s$/, ''));
+  function rankSite(list, q) {
+    const qt = toks(q); if (!qt.length || q.trim().length < 3) return [];
+    return list.map(d => { const tt = d._t || (d._t = toks(d.t)); let s = 0; for (const w of qt) { if (tt.includes(w)) s += 3; else if (w.length > 2 && tt.some(x => x.startsWith(w))) s += 2; } return [s / Math.sqrt(tt.length + 1) * (d.w || 1), d]; }).filter(x => x[0] > 0.6).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1]);
+  }
   $$('[data-search]').forEach(inp => {
     const box = document.createElement('div'); box.className = 'ac'; inp.parentElement.appendChild(box);
-    let items = [], idx = -1;
-    inp.addEventListener('focus', loadIdx);
+    let idx = -1; const valueMode = inp.dataset.search === 'value';
+    inp.addEventListener('focus', () => { loadIdx(); if (!valueMode) loadSite(); });
     inp.addEventListener('input', async () => {
-      const d = await loadIdx(); items = rank(d.etfs, inp.value); idx = -1;
-      const pre = inp.dataset.search === 'value' ? '/value/' : '/etf/';
-      box.innerHTML = items.map(e => `<a href="${pre}${e.s.toLowerCase()}"><b>${e.s}</b><span>${e.n}</span></a>`).join('');
-      box.style.display = items.length ? 'block' : 'none';
+      const q = inp.value; const d = await loadIdx(); const etfs = rank(d.etfs, q).slice(0, valueMode ? 8 : 5); idx = -1;
+      const pre = valueMode ? '/value/' : '/etf/';
+      let html = etfs.length ? (valueMode ? '' : '<div class="acg">ETFs</div>') + etfs.map(e => `<a href="${pre}${e.s.toLowerCase()}"><b>${e.s}</b><span>${e.n}</span></a>`).join('') : '';
+      if (!valueMode && q.trim().length >= 3) {
+        const site = rankSite(await loadSite(), q);
+        if (site.length) html += '<div class="acg">Guides, tools and answers</div>' + site.map(x => `<a href="${x.u}"><b class="acy">${x.y}</b><span>${x.t.replace(/[<>&]/g, '')}</span></a>`).join('');
+        html += `<a href="/ask?q=${encodeURIComponent(q.trim())}" class="acask"><b>Ask</b><span>“${q.trim().replace(/[<>&"]/g, '')}” →</span></a>`;
+      }
+      box.innerHTML = html; box.style.display = html ? 'block' : 'none';
     });
     inp.addEventListener('keydown', ev => {
       const as = $$('a', box);
       if (ev.key === 'ArrowDown') { idx = Math.min(idx + 1, as.length - 1); ev.preventDefault(); }
       else if (ev.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); ev.preventDefault(); }
-      else if (ev.key === 'Enter') { ev.preventDefault(); const t = as[idx] || as[0]; if (t) location.href = t.href; else if (inp.value.trim()) location.href = '/etfs?q=' + encodeURIComponent(inp.value.trim()); return; }
+      else if (ev.key === 'Enter') {
+        ev.preventDefault(); const q = inp.value.trim(); if (!q) return;
+        if (as[idx]) { location.href = as[idx].href; return; }
+        const exact = as.find(a => /^\/(etf|value)\//.test(a.getAttribute('href')) && a.querySelector('b').textContent === q.toUpperCase());
+        if (exact) location.href = exact.href; else if (valueMode && as[0]) location.href = as[0].href; else if (/^[A-Za-z]{1,5}$/.test(q) && as[0]) location.href = as[0].href; else location.href = '/ask?q=' + encodeURIComponent(q);
+        return;
+      }
       as.forEach((a, i) => a.classList.toggle('on', i === idx));
     });
     document.addEventListener('click', ev => { if (!inp.parentElement.contains(ev.target)) box.style.display = 'none'; });
