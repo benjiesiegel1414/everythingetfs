@@ -147,6 +147,58 @@
     render();
   }
 
+
+  /* ---------- calculators (guides) ---------- */
+  const fm = v => '$' + Math.round(v).toLocaleString('en-US');
+  function barSvg(vals, vals2) {
+    const W = 600, H = 180, n = vals.length, mx = Math.max(...vals, ...(vals2 || [0]), 1), bw = W / n;
+    let s = '';
+    vals.forEach((v, i) => { const h = v / mx * (H - 24); s += `<rect x="${(i * bw + bw * 0.15).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#13804A"/>`; if (vals2) { const h2 = vals2[i] / mx * (H - 24); s += `<rect x="${(i * bw + bw * 0.15).toFixed(1)}" y="${(H - h2).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${h2.toFixed(1)}" rx="3" fill="#9ADDB6"/>`; } });
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
+  }
+  const TOOLS = {
+    fee(el) {
+      el.innerHTML = `<h4>Fee calculator</h4><div class="tsub">Same investment, same return, two different fees.</div><div class="tin"><label>Starting amount<input type="number" data-k="p" value="10000"></label><label>Added each month<input type="number" data-k="m" value="300"></label><label>Years<input type="number" data-k="y" value="30"></label><label>Yearly return before fees (%)<input type="number" data-k="r" value="8" step="0.1"></label><label>Fund A fee (%)<input type="number" data-k="a" value="0.03" step="0.01"></label><label>Fund B fee (%)<input type="number" data-k="b" value="0.75" step="0.01"></label></div><div class="tout"></div><div class="tchart"></div>`;
+      const run = () => {
+        const v = {}; el.querySelectorAll('input').forEach(i => v[i.dataset.k] = +i.value || 0);
+        const grow = fee => { let x = v.p; const out = []; for (let yr = 1; yr <= v.y; yr++) { for (let mo = 0; mo < 12; mo++) x = x * (1 + (v.r - fee) / 1200) + v.m; out.push(x); } return out; };
+        const A = grow(v.a), B = grow(v.b), fa = A[A.length - 1] || v.p, fb = B[B.length - 1] || v.p;
+        el.querySelector('.tout').innerHTML = `<div><small>Ending value, ${v.a}% fee</small><b>${fm(fa)}</b></div><div><small>Ending value, ${v.b}% fee</small><b>${fm(fb)}</b></div><div class="hl"><small>What the higher fee costs you</small><b>${fm(fa - fb)}</b></div>`;
+        el.querySelector('.tchart').innerHTML = barSvg(A, B) + '<div style="font-size:12.5px;color:#56625B;margin-top:6px">Dark: lower fee. Light: higher fee. One bar per year.</div>';
+      };
+      el.addEventListener('input', run); run();
+    },
+    growth(el) {
+      el.innerHTML = `<h4>Growth calculator</h4><div class="tsub">What steady monthly investing can turn into.</div><div class="tin"><label>Starting amount<input type="number" data-k="p" value="1000"></label><label>Invest each month<input type="number" data-k="m" value="500"></label><label>Years<input type="number" data-k="y" value="25"></label><label>Yearly return (%)<input type="number" data-k="r" value="8" step="0.1"></label></div><div class="tout"></div><div class="tchart"></div>`;
+      const run = () => {
+        const v = {}; el.querySelectorAll('input').forEach(i => v[i.dataset.k] = +i.value || 0);
+        let x = v.p; const tot = [], put = [];
+        for (let yr = 1; yr <= v.y; yr++) { for (let mo = 0; mo < 12; mo++) x = x * (1 + v.r / 1200) + v.m; tot.push(x); put.push(v.p + v.m * 12 * yr); }
+        const end = tot[tot.length - 1] || v.p, inv = put[put.length - 1] || v.p;
+        el.querySelector('.tout').innerHTML = `<div><small>You put in</small><b>${fm(inv)}</b></div><div><small>Growth on top</small><b>${fm(end - inv)}</b></div><div class="hl"><small>Value after ${v.y} years</small><b>${fm(end)}</b></div>`;
+        el.querySelector('.tchart').innerHTML = barSvg(tot, put) + '<div style="font-size:12.5px;color:#56625B;margin-top:6px">Dark: total value. Light: what you contributed.</div>';
+      };
+      el.addEventListener('input', run); run();
+    },
+    async income(el) {
+      el.innerHTML = `<h4>Dividend income calculator</h4><div class="tsub">Uses each ETF's live trailing 12-month yield.</div><div class="tin"><label>ETF ticker<input type="text" data-k="t" value="SCHD" style="text-transform:uppercase"></label><label>Amount invested<input type="number" data-k="a" value="50000"></label><label>Years reinvesting<input type="number" data-k="y" value="10"></label><label>Payout growth per year (%)<input type="number" data-k="g" value="5" step="0.5"></label></div><div class="tout"></div><div class="tchart"></div>`;
+      let by = {};
+      try { const d = await EE.load(); by = Object.fromEntries(d.etfs.map(e => [e.s, e])); } catch (e) {}
+      const run = () => {
+        const g = k => el.querySelector(`[data-k="${k}"]`).value;
+        const t = g('t').trim().toUpperCase(), e = by[t], a = +g('a') || 0, yrs = Math.min(50, +g('y') || 0), gr = +g('g') || 0;
+        if (!e || !e.y) { el.querySelector('.tout').innerHTML = `<div><small>${t ? t + ' not found or pays no dividend' : 'Type a ticker'}</small><b>—</b></div>`; el.querySelector('.tchart').innerHTML = ''; return; }
+        const y0 = e.y / 100; let val = a, yld = y0; const inc = [];
+        for (let i = 0; i < yrs; i++) { const d = val * yld; inc.push(d); val += d; yld *= (1 + gr / 100); }
+        const now = a * y0;
+        el.querySelector('.tout').innerHTML = `<div><small>${t} yield (TTM)</small><b>${e.y.toFixed(2)}%</b></div><div><small>Income per year today</small><b>${fm(now)}</b></div><div><small>Per month today</small><b>${fm(now / 12)}</b></div>${yrs ? `<div class="hl"><small>Yearly income after ${yrs} years reinvesting</small><b>${fm(inc[inc.length - 1] * (1 + gr / 100))}</b></div>` : ''}`;
+        el.querySelector('.tchart').innerHTML = yrs ? barSvg(inc) + `<div style="font-size:12.5px;color:#56625B;margin-top:6px">Yearly income with payouts reinvested. <a href="/etf/${t.toLowerCase()}" style="color:#13804A;font-weight:700">See the ${t} page →</a></div>` : '';
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+  document.querySelectorAll('.tool[data-tool]').forEach(el => { const f = TOOLS[el.dataset.tool]; if (f) f(el); });
+
   /* ---------- globe ---------- */
   const g = document.getElementById('globe');
   if (g && window.Globe) Globe(g, { color: '#0F1A14', color2: '#13804A' });
