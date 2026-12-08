@@ -1,0 +1,351 @@
+// Builds the static site into ./dist from data/universe.json
+import fs from 'node:fs';
+import path from 'node:path';
+
+const SITE = 'https://everythingetfs.com';
+const GA = process.env.GA_ID || '';
+const OUT = 'dist';
+const U = JSON.parse(fs.readFileSync('data/universe.json', 'utf8'));
+const UPDATED = new Date(U.updated);
+const UPD = UPDATED.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+let GRADES = {};
+try { GRADES = JSON.parse(fs.readFileSync('data/grades.json', 'utf8')); } catch (e) {}
+
+/* ---------------- helpers ---------------- */
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (v, d = 1) => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(d) + '%';
+const cls = v => v == null ? '' : v >= 0 ? 'up' : 'dn';
+const money = v => v == null ? '—' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const slug = s => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const fmtDate = t => new Date(t * 1000).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+function write(rel, html) { const p = path.join(OUT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, html); }
+function spark(a, w, h, col, fill) {
+  if (!a || a.length < 2) return '';
+  const mn = Math.min(...a), mx = Math.max(...a), r = (mx - mn) || 1;
+  const p = a.map((v, i) => `${(i / (a.length - 1) * w).toFixed(1)},${(h - 2 - (v - mn) / r * (h - 4)).toFixed(1)}`).join(' ');
+  const ar = fill ? `<polygon points="0,${h} ${p} ${w},${h}" fill="${fill}"/>` : '';
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block" aria-hidden="true">${ar}<polyline fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" points="${p}"/></svg>`;
+}
+
+/* ---------------- issuer + category ---------------- */
+const ISSUERS = [['iShares', 'iShares'], ['Vanguard', 'Vanguard'], ['Schwab', 'Schwab'], ['SPDR', 'State Street'], ['State Street', 'State Street'], ['Invesco', 'Invesco'], ['JPMorgan', 'JPMorgan'], ['J.P. Morgan', 'JPMorgan'], ['Global X', 'Global X'], ['VanEck', 'VanEck'], ['ProShares', 'ProShares'], ['Direxion', 'Direxion'], ['First Trust', 'First Trust'], ['FT ', 'First Trust'], ['FT Vest', 'First Trust'], ['WisdomTree', 'WisdomTree'], ['ARK', 'ARK Invest'], ['NEOS', 'NEOS'], ['Neos', 'NEOS'], ['Roundhill', 'Roundhill'], ['YieldMax', 'YieldMax'], ['Amplify', 'Amplify'], ['Defiance', 'Defiance'], ['GraniteShares', 'GraniteShares'], ['Simplify', 'Simplify'], ['Pacer', 'Pacer'], ['Franklin', 'Franklin Templeton'], ['Fidelity', 'Fidelity'], ['Dimensional', 'Dimensional'], ['Avantis', 'Avantis'], ['Goldman Sachs', 'Goldman Sachs'], ['Xtrackers', 'Xtrackers'], ['Capital Group', 'Capital Group'], ['T. Rowe Price', 'T. Rowe Price'], ['T. Rowe', 'T. Rowe Price'], ['Innovator', 'Innovator'], ['Leverage Shares', 'Leverage Shares'], ['Tradr', 'Tradr'], ['T-REX', 'REX Shares'], ['REX', 'REX Shares'], ['Northern Trust', 'Northern Trust'], ['FlexShares', 'Northern Trust'], ['PGIM', 'PGIM'], ['AllianzIM', 'Allianz'], ['Calamos', 'Calamos'], ['Harbor', 'Harbor'], ['MicroSectors', 'MicroSectors'], ['Nuveen', 'Nuveen'], ['KraneShares', 'KraneShares'], ['American Century', 'American Century'], ['Virtus', 'Virtus'], ['AB ', 'AllianceBernstein'], ['Columbia', 'Columbia'], ['VictoryShares', 'Victory Capital'], ['Hartford', 'Hartford'], ['BNY Mellon', 'BNY Mellon'], ['PIMCO', 'PIMCO'], ['TrueShares', 'TrueShares'], ['NYLI', 'New York Life'], ['ALPS', 'ALPS'], ['BondBloxx', 'BondBloxx'], ['Cambria', 'Cambria'], ['Janus', 'Janus Henderson'], ['John Hancock', 'John Hancock'], ['Aptus', 'Aptus'], ['Principal', 'Principal'], ['Corgi', 'Corgi'], ['Grayscale', 'Grayscale'], ['Bitwise', 'Bitwise'], ['Kurv', 'Kurv'], ['Tuttle', 'Tuttle Capital'], ['TappAlpha', 'TappAlpha'], ['Rex', 'REX Shares'], ['Strive', 'Strive'], ['Sprott', 'Sprott'], ['Range', 'Range'], ['Themes', 'Themes'], ['Matthews', 'Matthews'], ['Morgan Stanley', 'Morgan Stanley'], ['Eaton Vance', 'Eaton Vance'], ['Putnam', 'Putnam'], ['Thrivent', 'Thrivent'], ['Mairs', 'Mairs & Power'], ['Sterling', 'Sterling'], ['Distillate', 'Distillate'], ['Adaptive', 'Adaptive'], ['Vest', 'Vest'], ['Teucrium', 'Teucrium'], ['United States', 'USCF'], ['abrdn', 'abrdn'], ['Volatility Shares', 'Volatility Shares'], ['2x', 'Volatility Shares'], ['Intelligent', 'Intelligent'], ['Hashdex', 'Hashdex'], ['21Shares', '21Shares'], ['Canary', 'Canary'], ['Valkyrie', 'CoinShares'], ['CoinShares', 'CoinShares'], ['Franklin Templeton', 'Franklin Templeton'], ['Inspire', 'Inspire'], ['Global Beta', 'Global Beta'], ['Cboe', 'Cboe'], ['Alerian', 'Alerian'], ['Kingsbarn', 'Kingsbarn'], ['Rayliant', 'Rayliant'], ['Subversive', 'Subversive'], ['Unusual Whales', 'Unusual Whales'], ['Bancreek', 'Bancreek'], ['Liquid Strategies', 'Liquid Strategies'], ['Overlay Shares', 'Liquid Strategies'], ['IncomeShares', 'IncomeShares'], ['VistaShares', 'VistaShares'], ['Quantify', 'Quantify Funds'], ['Tema', 'Tema'], ['Aware', 'Aware'], ['Militia', 'Militia'], ['ProFunds', 'ProShares'], ['Ultra', 'ProShares']];
+function issuer(name) {
+  for (const [k, v] of ISSUERS) if (name.startsWith(k)) return v;
+  const w = name.replace(/^The /, '').split(' ')[0].replace(/[,®]/g, '');
+  return w;
+}
+const CATS = [
+  ['option-income', 'Covered Call & Option Income', /covered call|buy-?write|option income|premium income|income strategy|weeklypay|0dte|yieldmax|enhanced income|high income|option strategy|target \d+|income blast|autocallable|put ?write/i],
+  ['leveraged', 'Leveraged & Inverse', /\b(1\.25x|1\.5x|1\.75x|2x|3x|-1x|-2x|-3x|ultra|ultrapro|inverse|bear|bull|leveraged|daily target|short)\b/i],
+  ['crypto', 'Crypto & Bitcoin', /bitcoin|ether(eum)?\b|crypto|solana|xrp|blockchain|digital asset|litecoin|dogecoin|avalanche|cardano|polkadot|sui\b|chainlink/i],
+  ['buffer', 'Buffer & Defined Outcome', /buffer|defined outcome|structured outcome|\bfloor\b|accelerated|barrier|max buffer|defined protection|protect/i],
+  ['bonds', 'Bonds & Fixed Income', /bond|treasury|t-bill|fixed income|municipal|\bmuni|credit|duration|\bclo\b|mortgage|aggregate|corporate|tips\b|floating rate|government|ultra-?short|money market|cash|loan|securitized|income opportunit|preferred|convertible|\baaa\b|\bmbs\b/i],
+  ['commodities', 'Commodities & Gold', /gold|silver|\boil\b|crude|commodit|natural gas|copper|platinum|palladium|agricultur|metals|grain|wheat|corn/i],
+  ['real-estate', 'Real Estate & REITs', /real estate|reit|realty|homebuild|infrastructure/i],
+  ['dividend', 'Dividend', /dividend|income|yield|aristocrat|payer|distribution/i],
+  ['international', 'International', /international|emerging|europe|japan|china|india|developed|ex-?us|ex-u\.s|global|world|asia|brazil|korea|taiwan|latin|canada|mexico|eafe|acwi|pacific|germany|united kingdom|\buk\b|africa|vietnam|frontier|saudi|israel|australia|swiss|france|italy|spain/i],
+  ['tech-ai', 'Tech & AI', /technolog|\btech\b|semiconductor|\bai\b|artificial intelligence|robot|cyber|cloud|software|internet|innovation|nasdaq-?100|fintech|\b5g\b|data center|quantum|space|digital|autonomous|electric vehicle|\bev\b|machine/i],
+  ['sector', 'Sector', /energy|health|financial|utilit|industrial|material|consumer|biotech|pharma|\bbank|insurance|aerospace|defense|transport|retail|media|communication|telecom|medical|water|clean|solar|uranium|nuclear|lithium|battery|cannabis|gaming|sports|travel|airline/i],
+  ['small-mid', 'Small & Mid Cap', /small[- ]cap|mid[- ]cap|russell 2000|smallcap|midcap|micro[- ]cap|s&p 600|s&p 400|\bsmid\b/i],
+  ['growth', 'Growth', /growth|momentum/i],
+  ['value', 'Value', /value|quality|equal weight|low volatility|minimum volatility|min vol|factor|multifactor/i],
+  ['core', 'Core Index', /s&p 500|total (stock )?market|total stock|large[- ]cap|russell 1000|\b500\b|core|dow jones|broad|index|nasdaq[- ]?100|\bqqq\b/i],
+];
+const CAT_INFO = {
+  'option-income': 'ETFs that sell options (covered calls, put writes and similar strategies) on stocks or indexes to generate high monthly or weekly income.',
+  'leveraged': 'ETFs that aim for a multiple (like 2x or 3x) or the inverse of a stock or index over a single day. Built for short-term trading, not buy-and-hold.',
+  'crypto': 'ETFs that hold Bitcoin, Ether and other digital assets, or the companies and futures tied to them.',
+  'buffer': 'Defined outcome ETFs that cap upside in exchange for a buffer against a set amount of losses over a set period.',
+  'bonds': 'Treasury, corporate, municipal, preferred and other income-focused fixed income ETFs, including T-bill and cash-like funds.',
+  'commodities': 'ETFs that track gold, silver, oil, natural gas, agriculture and other commodities.',
+  'real-estate': 'REIT and real estate ETFs, plus infrastructure and homebuilder funds.',
+  'dividend': 'ETFs that focus on dividend-paying stocks: high yield, dividend growth, aristocrats and income equity funds.',
+  'international': 'ETFs that invest outside the U.S.: developed markets, emerging markets, single countries and global funds.',
+  'tech-ai': 'Technology, semiconductor, AI, robotics, cybersecurity, cloud and other innovation ETFs.',
+  'sector': 'ETFs that target a single sector or industry, from energy and health care to banks, utilities and clean energy.',
+  'small-mid': 'Small cap and mid cap U.S. stock ETFs.',
+  'growth': 'ETFs that focus on fast-growing companies and momentum stocks.',
+  'value': 'Value, quality, equal-weight, low-volatility and other factor ETFs.',
+  'core': 'Broad market index ETFs: S&P 500, total market and large cap core funds.',
+  'thematic': 'Thematic, active and specialty ETFs that do not fit a single category.',
+};
+function category(name) { for (const [id, , re] of CATS) if (re.test(name)) return id; return 'thematic'; }
+const CAT_NAME = Object.fromEntries([...CATS.map(c => [c[0], c[1]]), ['thematic', 'Thematic & Other']]);
+const freq = n => n >= 40 ? 'Weekly' : n >= 10 ? 'Monthly' : n >= 3 ? 'Quarterly' : n === 2 ? 'Semi-annually' : n === 1 ? 'Annually' : null;
+const POP = ['VOO', 'SPY', 'QQQ', 'SCHD', 'VTI', 'JEPI', 'JEPQ', 'IBIT', 'SMH', 'VIG', 'IVV', 'QQQM', 'VYM', 'DGRO', 'SCHG', 'VUG', 'GLD', 'TLT', 'IWM', 'VXUS', 'BND', 'AGG', 'SPYI', 'QQQI', 'GPIX', 'DIVO', 'ARKK', 'XLE', 'XLK', 'VNQ', 'SGOV', 'BIL', 'JEPQ', 'MSTY', 'ULTY', 'SOXL', 'TQQQ', 'VGT', 'SCHX', 'HDV', 'NOBL', 'SPLG', 'VEA', 'VWO', 'COWZ', 'DIA', 'XLF', 'XLV', 'ETHA', 'FBTC'];
+
+/* ---------------- enrich ---------------- */
+const ALL = U.etfs.filter(e => e.price).map(e => {
+  const name = (e.ln && e.ln.length > 6 ? e.ln : e.name).replace(/\s+/g, ' ').trim();
+  const y = e.price && e.ttm ? e.ttm / e.price * 100 : null;
+  const young = e.ft && (Date.now() / 1000 - e.ft) < 330 * 86400;
+  const gr = GRADES[e.s];
+  return { ...e, name, i: issuer(name), c: category(name), y: y && y < 400 ? y : null, f: freq(e.npay || 0), young, g: gr || null, pop: POP.includes(e.s) ? 50 - POP.indexOf(e.s) * .5 : 0 };
+});
+const BY = Object.fromEntries(ALL.map(e => [e.s, e]));
+const N = ALL.length;
+const byCat = {}; ALL.forEach(e => (byCat[e.c] = byCat[e.c] || []).push(e));
+const byIss = {}; ALL.forEach(e => (byIss[e.i] = byIss[e.i] || []).push(e));
+const ISS_LIST = Object.entries(byIss).filter(([, a]) => a.length >= 3).sort((a, b) => b[1].length - a[1].length);
+const issSlug = Object.fromEntries(ISS_LIST.map(([n]) => [n, slug(n)]));
+const CAT_ICON = {
+  dividend: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
+  'option-income': '<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',
+  core: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+  growth: '<path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16V5"/>',
+  'tech-ai': '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  bonds: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 10h16M8 14h4"/>',
+  international: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.3 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.3-3.5-8.5s1-6 3.5-8.5z"/>',
+  crypto: '<path d="M9 5v14M13 5v2M13 17v2M7 7h7a2.5 2.5 0 010 5H7M7 12h8a2.5 2.5 0 010 5H7"/>',
+  sector: '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 119 3.5"/>',
+  value: '<path d="M3 12l9-9 9 9-9 9z"/><path d="M12 8v8M8 12h8"/>',
+  'small-mid': '<rect x="4" y="12" width="6" height="8" rx="1"/><rect x="14" y="6" width="6" height="14" rx="1"/>',
+  'real-estate': '<path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/>',
+  commodities: '<path d="M6 18h12l-2-8H8z"/><path d="M9 10V7a3 3 0 016 0v3"/>',
+  buffer: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+  leveraged: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  thematic: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z"/>'
+};
+const ci = c => `<i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${CAT_ICON[c] || CAT_ICON.thematic}</svg></i>`;
+const CAT_ORDER = ['dividend', 'option-income', 'core', 'growth', 'tech-ai', 'bonds', 'international', 'crypto', 'sector', 'value', 'small-mid', 'real-estate', 'commodities', 'buffer', 'leveraged', 'thematic'];
+
+/* ---------------- layout ---------------- */
+const ICON = {
+  search: '<path d="M21 21l-5-5"/><circle cx="10.5" cy="10.5" r="7"/><path d="M7.5 9.5c.6-1.4 1.8-2.3 3.3-2.4"/>',
+  compare: '<rect x="3" y="5" width="7" height="15" rx="2"/><rect x="14" y="3" width="7" height="17" rx="2"/><path d="M6.5 9v7M17.5 7v9"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12.5l2.4 2.4 4.6-5"/>',
+  book: '<path d="M4 5.5C6 4 9 4 12 6c3-2 6-2 8-.5V19c-2-1.5-5-1.5-8 .5-3-2-6-2-8-.5z"/><path d="M12 6v13.5"/>',
+};
+const SVG_S = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+function head({ title, desc, canon, extra = '', ld = '' }) {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${canon}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="EverythingETFs"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${canon}"><meta property="og:image" content="${SITE}/assets/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#E9F7EF">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=${UPDATED.getTime()}">
+${GA ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA}');</script>` : ''}
+${ld ? `<script type="application/ld+json">${ld}</script>` : ''}${extra}</head><body>`;
+}
+function nav() {
+  return `<nav class="top"><a class="logo" href="/"><i></i>everythingetfs</a><div class="nl"><a href="/etfs" class="hide-m">Directory</a><a href="/categories" class="hide-m">Categories</a><a href="/compare" class="hide-m">Compare</a><a href="/new-etfs" class="hide-m">New ETFs</a><a href="/guides" class="hide-m">Guides</a><div class="srch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><a class="k" href="/etfs">All ETFs</a></div></nav>`;
+}
+function blobs(set) {
+  const S = { a: [[260, 160, 'right:-50px;top:110px'], [170, 105, 'right:120px;top:160px']], b: [[300, 180, 'right:-60px;top:140px'], [200, 120, 'right:90px;top:200px'], [280, 170, 'left:-80px;top:420px'], [170, 110, 'left:120px;top:470px']], f: [[300, 180, 'left:-60px;bottom:-40px'], [260, 160, 'right:-40px;bottom:-30px']] };
+  return (S[set] || []).map(b => `<div class="blob" style="width:${b[0]}px;height:${b[1]}px;${b[2]}"></div>`).join('');
+}
+function foot() {
+  const topCats = CAT_ORDER.slice(0, 6).map(c => `<a href="/category/${c}">${CAT_NAME[c]}</a>`).join('');
+  const topIss = ISS_LIST.slice(0, 6).map(([n]) => `<a href="/issuer/${issSlug[n]}">${esc(n)}</a>`).join('');
+  return `<footer class="foot">${blobs('f')}<div class="w"><div class="sub2"><div><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income, straight to your inbox.</p></div><form data-ml="footer"><input type="email" placeholder="Your email" aria-label="Email"><button>Send my picks</button></form></div>
+<div class="fcol"><div><a class="logo" href="/"><i></i>everythingetfs</a><p>The encyclopedia for every U.S.-listed exchange-traded fund. ${N.toLocaleString()} ETFs, updated daily.</p></div>
+<div><h5>Explore</h5><a href="/etfs">ETF Directory</a><a href="/categories">Categories</a><a href="/issuers">Issuers</a><a href="/new-etfs">New ETFs</a><a href="/compare">Compare ETFs</a></div>
+<div><h5>Categories</h5>${topCats}</div><div><h5>Issuers</h5>${topIss}</div>
+<div><h5>Company</h5><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
+<div class="legal">© ${new Date().getFullYear()} EverythingETFs.com · Data updated ${UPD}. Prices and dividends are from public market data and may be delayed or inaccurate. Yields shown are trailing 12-month distributions divided by price. For educational purposes only. Nothing here is financial advice or a recommendation to buy or sell any security.</div></div></footer>
+<script src="/assets/globe.js" defer></script><script src="/assets/app.js?v=${UPDATED.getTime()}" defer></script></body></html>`;
+}
+const page = (o, body) => head(o) + body + foot();
+function gcls(g) { return !g ? '' : g[0] === 'A' ? '' : g[0].toLowerCase(); }
+function rowHTML(e, i) {
+  return `<tr><td><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${esc(e.name)}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${esc(e.i)}</td><td>${money(e.price)}</td><td class="hm ${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${spark(e.w ? e.w.slice(-52) : null, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td></tr>`;
+}
+const TH = '<thead><tr><th>ETF</th><th class="hm" style="text-align:left">Issuer</th><th>Price</th><th class="hm">Today</th><th>1-Year</th><th>Yield</th><th class="hm">Trend</th></tr></thead>';
+function tile(e) {
+  return `<a class="tile" href="/etf/${e.s.toLowerCase()}"><div class="th"><b>${e.s}</b><span class="${cls(e.r1)}">${pct(e.r1)}</span></div><small>${esc(e.name)}</small><div class="px">${money(e.price)}</div>${spark(e.w ? e.w.slice(-52) : null, 200, 50, '#0F1A14')}<div class="tf2"><span>${e.y ? 'Yield ' + e.y.toFixed(2) + '%' : 'No dividend'}</span><span>1Y</span></div></a>`;
+}
+function li(e, val) { return `<a href="/etf/${e.s.toLowerCase()}"><span class="lg">${e.s}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em class="${val[1]}">${val[0]}</em></a>`; }
+
+/* ---------------- data files ---------------- */
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT + '/data', { recursive: true });
+const MIN = ALL.map(e => ({ s: e.s, n: e.name, i: e.i, c: e.c, cn: CAT_NAME[e.c], p: e.price ? +e.price.toFixed(2) : null, chg: e.chg != null ? +e.chg.toFixed(2) : null, r1: e.r1 != null ? +e.r1.toFixed(1) : null, r3: e.r3 != null ? +e.r3.toFixed(1) : null, r5: e.r5 != null ? +e.r5.toFixed(1) : null, y: e.y ? +e.y.toFixed(2) : null, f: e.f, g: e.g, ft: e.ft, pop: e.pop || undefined, sp: e.w ? e.w.slice(-52).filter((_, i) => i % 2 === 0) : [] }));
+fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, etfs: MIN }));
+
+/* ---------------- home ---------------- */
+{
+  const tiles = ['SCHD', 'QQQ', 'VOO', 'JEPQ'].filter(t => BY[t]).map(t => tile(BY[t])).join('');
+  const sane = ALL.filter(e => e.price > 5 && !e.young);
+  const hy = sane.filter(e => e.y && e.c !== 'leveraged' && e.npay >= 10 && e.y < 150).sort((a, b) => b.y - a.y).slice(0, 6);
+  const gain = sane.filter(e => e.r1 != null && e.c !== 'leveraged' && !/2x|3x|1\.5x|1\.25x/i.test(e.name) && e.r1 < 400).sort((a, b) => b.r1 - a.r1).slice(0, 6);
+  const newl = ALL.filter(e => e.ft).sort((a, b) => b.ft - a.ft).slice(0, 6);
+  const cats = CAT_ORDER.slice(0, 12).map(c => `<a class="cat" href="/category/${c}">${ci(c)}<b>${CAT_NAME[c]}</b><span>${(byCat[c] || []).length.toLocaleString()} ETFs</span></a>`).join('');
+  const feats = [['search', 'Every ETF, one search', `All ${N.toLocaleString()} U.S.-listed ETFs, searchable by ticker, name or issuer.`], ['compare', 'Compare side by side', 'Line up any funds on yield, returns, payout frequency and more.'], ['shield', 'Honest data', 'Price, dividends and returns pulled fresh every day, no marketing spin.'], ['book', 'Plain-English guides', 'Explainers for every type of ETF, from covered calls to buffers.']].map(([i, t, d]) => `<div class="ft"><svg viewBox="0 0 24 24" width="62" height="62" fill="none" stroke="#0F1A14" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${ICON[i]}</svg><b>${t}</b><p>${d}</p></div>`).join('');
+  const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'EverythingETFs', url: SITE, potentialAction: { '@type': 'SearchAction', target: SITE + '/etfs?q={q}', 'query-input': 'required name=q' } });
+  const S = BY.SCHD, Q = BY.QQQI;
+  write('index.html', page({ title: 'EverythingETFs: Every U.S. ETF in One Place', desc: `Research all ${N.toLocaleString()} U.S.-listed ETFs in one place. Prices, dividend yields, returns, payout schedules and side-by-side comparisons, updated daily.`, canon: '/', ld },
+    `<div class="hero" style="padding-bottom:30px">${blobs('b')}${nav()}
+<div class="hc"><h1 class="big">Every ETF on earth.<br>One place.</h1><p class="lede">Every U.S.-listed ETF with prices, yields, returns and payout schedules, compared and explained in plain English. Free.</p>
+<div class="bs"><input data-search placeholder="Search SCHD, QQQ or &ldquo;covered call&rdquo;" aria-label="Search ETFs"><button class="k">Search</button></div>
+<div class="note"><i></i>${N.toLocaleString()} ETFs tracked · updated ${UPD}</div></div>
+<div class="gw"><canvas id="globe" aria-hidden="true"></canvas>${S ? `<a class="chip" href="/etf/schd" style="left:-150px;top:70px"><b>SCHD</b><span class="${cls(S.r1)}">${pct(S.r1)} past year</span></a>` : ''}${Q && Q.y ? `<a class="chip" href="/etf/qqqi" style="right:-150px;top:210px"><b>QQQI</b>${Q.y.toFixed(1)}% yield</a>` : ''}</div></div>
+<div class="w"><div class="feats">${feats}</div>
+<div class="bar" style="margin-top:30px"><div><b>Run an ETF? Sponsor EverythingETFs</b><p>One exclusive partner across every page of the site.</p></div><a class="k" href="/advertise">See sponsorship</a></div>
+<div class="stats"><div><b>${N.toLocaleString()}</b><span>U.S. ETFs tracked</span></div><div><b>${ISS_LIST.length}+</b><span>issuers covered</span></div><div><b>${CAT_ORDER.length}</b><span>categories to browse</span></div></div>
+<div class="sec"><div class="sh"><h2>Most popular right now</h2><p>Live prices, yields and 1-year returns.</p></div><div class="tiles">${tiles}</div></div>
+<a class="ad h" href="/advertise"><span>Advertise your ETF here</span><b>Become the exclusive sponsor of EverythingETFs →</b></a>
+<div class="sec"><div class="three">
+<div class="card"><div class="sh2"><h2 style="font-size:20px">Highest yields</h2><a href="/category/option-income">See all</a></div><div class="lst">${hy.map(e => li(e, [e.y.toFixed(1) + '%', 'up'])).join('')}</div></div>
+<div class="card"><div class="sh2"><h2 style="font-size:20px">Top 1-year returns</h2><a href="/etfs?sort=r1">See all</a></div><div class="lst">${gain.map(e => li(e, [pct(e.r1), cls(e.r1)])).join('')}</div></div>
+<div class="card"><div class="sh2"><h2 style="font-size:20px">Newest ETFs</h2><a href="/new-etfs">See all</a></div><div class="lst">${newl.map(e => li(e, [new Date(e.ft * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }), ''])).join('')}</div></div>
+</div></div>
+<div class="sec"><div class="sh"><h2>Browse by category</h2><p>From dividend payers to Bitcoin funds.</p></div><div class="cats">${cats}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/categories">All categories →</a></p></div>
+<div class="sec"><div class="sh"><h2>Browse by issuer</h2><p>Every fund family, from Vanguard to the newest launch shops.</p></div><div class="pills" style="justify-content:center">${ISS_LIST.slice(0, 24).map(([n, a]) => `<a href="/issuer/${issSlug[n]}">${esc(n)}<em>${a.length}</em></a>`).join('')}</div></div>
+</div>`));
+}
+
+/* ---------------- directory ---------------- */
+function dirPage(rel, { title, desc, h1, lede, crumb, cat = '', iss = '', ssr = [] }) {
+  const catOpts = `<option value="">All categories</option>` + CAT_ORDER.map(c => `<option value="${c}"${c === cat ? ' selected' : ''}>${CAT_NAME[c]}</option>`).join('');
+  write(rel, page({ title, desc, canon: '/' + rel.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '') },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb">${crumb}</div><h1>${esc(h1)}</h1><p>${lede}</p>
+<div class="bs" style="margin:22px 0 0"><input id="dq" placeholder="Filter by ticker, name or issuer" aria-label="Filter ETFs"><button class="k" type="button">Filter</button></div>
+${cat || iss ? '' : `<div class="pills">${CAT_ORDER.slice(0, 10).map(c => `<a href="/category/${c}">${CAT_NAME[c]}<em>${(byCat[c] || []).length}</em></a>`).join('')}</div>`}</div></div>
+<div class="w" style="margin-top:26px"><div class="lay"><div class="side">
+${cat || iss ? '' : `<div class="fb"><h4>Category</h4><select id="fcat">${catOpts}</select></div>`}
+<div class="fb"><h4>Pays dividends</h4>${['Weekly', 'Monthly', 'Quarterly', 'Annually'].map(f => `<label><input type="checkbox" data-f="${f}">${f}</label>`).join('')}</div>
+<div class="fb"><h4>Minimum yield</h4><select id="fym"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option><option>12</option></select></div>
+<div class="fb"><h4>Graded ETFs</h4><label><input type="checkbox" id="fgr">Only show graded funds</label></div>
+<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a></div>
+<div><div class="card" id="dir" data-cat="${cat}" data-iss="${esc(iss)}" style="padding:10px 18px"><div class="tbar"><b id="dcount">${ssr.length.toLocaleString()} ETFs</b><div class="seg"><button data-s="pop" class="on">Popular</button><button data-s="y">Highest yield</button><button data-s="r1">Best 1-yr</button><button data-s="chg">Today</button><button data-s="ft">Newest</button><button data-s="s">A–Z</button></div></div>
+<div class="tbw"><table class="t"><thead><tr><th>ETF</th><th class="hm" style="text-align:left">Category</th><th>Grade</th><th>Price</th><th class="hm">Today</th><th>1-Year</th><th>Yield</th><th class="hm">Trend</th></tr></thead><tbody id="dbody">${ssr.slice(0, 50).map(e => `<tr><td><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${esc(e.name)}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${CAT_NAME[e.c]}</td><td>${e.g ? `<span class="gr ${gcls(e.g)}">${e.g}</span>` : '—'}</td><td>${money(e.price)}</td><td class="hm ${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${spark(e.w ? e.w.slice(-52) : null, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td></tr>`).join('')}</tbody></table></div>
+<div class="pg" id="dpg"></div></div>
+<noscript><p style="padding:20px">Full list: ${ssr.map(e => `<a href="/etf/${e.s.toLowerCase()}">${e.s}</a>`).join(', ')}</p></noscript>
+<a class="ad h" href="/advertise" style="margin-top:22px"><span>Advertise your ETF here</span><b>Become the exclusive sponsor →</b></a></div></div></div>`));
+}
+const popSort = a => [...a].sort((x, y) => (y.pop || 0) - (x.pop || 0) || (y.g ? 1 : 0) - (x.g ? 1 : 0) || x.s.localeCompare(y.s));
+dirPage('etfs/index.html', { title: `ETF Directory: All ${N.toLocaleString()} U.S. ETFs`, desc: `Browse, filter and sort all ${N.toLocaleString()} U.S.-listed ETFs by category, yield, returns and payout frequency.`, h1: 'The ETF Directory', lede: `${N.toLocaleString()} U.S.-listed ETFs. Filter, sort and compare every one.`, crumb: '<a href="/">Home</a> › Directory', ssr: popSort(ALL) });
+
+/* ---------------- categories ---------------- */
+for (const c of CAT_ORDER) {
+  const a = byCat[c] || [];
+  const ys = a.filter(e => e.y).map(e => e.y).sort((x, y) => x - y);
+  const med = ys.length ? ys[Math.floor(ys.length / 2)] : null;
+  dirPage(`category/${c}/index.html`, { title: `${CAT_NAME[c]} ETFs: All ${a.length} Funds Ranked (${UPDATED.getFullYear()})`, desc: `${CAT_INFO[c]} Compare all ${a.length} ${CAT_NAME[c].toLowerCase()} ETFs by yield, returns and payout schedule.`, h1: `${CAT_NAME[c]} ETFs`, lede: `${CAT_INFO[c]} ${a.length.toLocaleString()} funds${med ? `, median yield ${med.toFixed(2)}%` : ''}.`, crumb: `<a href="/">Home</a> › <a href="/categories">Categories</a> › ${CAT_NAME[c]}`, cat: c, ssr: popSort(a) });
+}
+write('categories/index.html', page({ title: 'ETF Categories: Browse Every Type of ETF', desc: 'Browse U.S. ETFs by category: dividend, covered call, growth, tech and AI, bonds, international, crypto, sector and more.', canon: '/categories' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Categories</div><h1>ETF Categories</h1><p>Every U.S. ETF, sorted into ${CAT_ORDER.length} plain-English categories.</p></div></div>
+<div class="w" style="margin-top:30px"><div class="cats">${CAT_ORDER.map(c => `<a class="cat" href="/category/${c}">${ci(c)}<b>${CAT_NAME[c]}</b><span>${(byCat[c] || []).length.toLocaleString()} ETFs</span><p style="font-size:13px;color:#56625B;margin-top:8px">${CAT_INFO[c]}</p></a>`).join('')}</div></div>`));
+
+/* ---------------- issuers ---------------- */
+for (const [n, a] of ISS_LIST) {
+  dirPage(`issuer/${issSlug[n]}/index.html`, { title: `${n} ETFs: All ${a.length} Funds, Yields and Returns`, desc: `See all ${a.length} ${n} ETFs with prices, dividend yields, 1-year returns and payout schedules, updated daily.`, h1: `${n} ETFs`, lede: `All ${a.length} ETFs from ${esc(n)}, with live prices, yields and returns.`, crumb: `<a href="/">Home</a> › <a href="/issuers">Issuers</a> › ${esc(n)}`, iss: n, ssr: popSort(a) });
+}
+write('issuers/index.html', page({ title: 'ETF Issuers: Every Fund Family', desc: `Browse ${ISS_LIST.length}+ ETF issuers and every fund they offer.`, canon: '/issuers' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Issuers</div><h1>ETF Issuers</h1><p>${ISS_LIST.length} fund families with three or more U.S.-listed ETFs.</p></div></div>
+<div class="w" style="margin-top:30px"><div class="cats">${ISS_LIST.map(([n, a]) => `<a class="cat" href="/issuer/${issSlug[n]}"><b>${esc(n)}</b><span>${a.length} ETFs</span></a>`).join('')}</div></div>`));
+
+/* ---------------- new etfs ---------------- */
+{
+  const a = ALL.filter(e => e.ft && e.ft > Date.now() / 1000 - 180 * 86400).sort((x, y) => y.ft - x.ft);
+  write('new-etfs/index.html', page({ title: `New ETFs: Every Fund Launched in the Last 6 Months`, desc: `${a.length} new ETFs launched in the last six months, with launch dates, issuers and early performance.`, canon: '/new-etfs' },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › New ETFs</div><h1>New ETF Launches</h1><p>${a.length} ETFs started trading in the last six months. Newest first.</p></div></div>
+<div class="w" style="margin-top:26px"><div class="card"><div class="tbw"><table class="t"><thead><tr><th>ETF</th><th class="hm" style="text-align:left">Issuer</th><th>Launched</th><th>Price</th><th class="hm">Category</th></tr></thead><tbody>${a.map(e => `<tr><td><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${esc(e.name)}</small></div></div></td><td class="hm" style="text-align:left">${esc(e.i)}</td><td>${new Date(e.ft * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</td><td>${money(e.price)}</td><td class="hm" style="color:#56625B">${CAT_NAME[e.c]}</td></tr>`).join('')}</tbody></table></div></div></div>`));
+}
+
+/* ---------------- compare ---------------- */
+write('compare/index.html', page({ title: 'Compare ETFs Side by Side', desc: 'Compare up to four ETFs side by side: yield, 1, 3 and 5-year returns, payout frequency, grade and more.', canon: '/compare' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Compare</div><h1>Compare ETFs</h1><p>Line up to four ETFs side by side. Type tickers below.</p>
+<div class="cmp-in" style="margin-top:22px"><input aria-label="ETF 1"><input aria-label="ETF 2"><input aria-label="ETF 3"><input aria-label="ETF 4"><button class="k" id="cmpgo">Compare</button></div></div></div>
+<div class="w" style="margin-top:26px"><div class="card"><div class="tbw" id="cmp"></div></div>
+<div class="sec" style="margin-top:40px"><div class="sh2"><h2>Popular comparisons</h2></div><div class="pills">${[['SCHD', 'VIG', 'DGRO'], ['VOO', 'SPY', 'IVV'], ['QQQ', 'QQQM', 'VGT'], ['JEPI', 'JEPQ', 'SPYI'], ['QQQI', 'JEPQ', 'GPIQ'], ['IBIT', 'FBTC', 'GBTC'], ['VTI', 'VOO', 'SCHB'], ['SCHD', 'JEPI', 'DIVO']].filter(x => x.every(t => BY[t])).map(x => `<a href="/compare?t=${x.join(',')}">${x.join(' vs ')}</a>`).join('')}</div></div></div>`));
+
+/* ---------------- fund pages ---------------- */
+function divByYear(e) {
+  const m = {}; (e.dv || []).forEach(([t, a]) => { const y = new Date(t * 1000).getUTCFullYear(); m[y] = (m[y] || 0) + a; });
+  const cy = new Date().getUTCFullYear();
+  const st = Math.max((e.wt && e.wt[0]) || 0, e.ft || 0) * 1000; const sd = new Date(st);
+  const firstFull = sd.getUTCFullYear() + ((sd.getUTCMonth() > 0 || sd.getUTCDate() > 20) ? 1 : 0);
+  return Object.entries(m).filter(([y]) => +y < cy && +y >= firstFull).sort((a, b) => a[0] - b[0]).slice(-6);
+}
+let fundCount = 0;
+for (const e of ALL) {
+  const T = e.s, tl = T.toLowerCase();
+  const cn = CAT_NAME[e.c];
+  const since = e.ft ? fmtDate(e.ft) : null;
+  const dy = divByYear(e);
+  const mx = Math.max(...dy.map(d => d[1]), 0.0001);
+  const growing = dy.length >= 3 && dy.every((d, i) => i === 0 || d[1] >= dy[i - 1][1] * 0.999);
+  const sim = (byCat[e.c] || []).filter(x => x.s !== T).sort((a, b) => (b.pop || 0) - (a.pop || 0) || Math.abs((a.y || 0) - (e.y || 0)) - Math.abs((b.y || 0) - (e.y || 0))).slice(0, 3);
+  const issN = byIss[e.i] ? byIss[e.i].length : 1;
+  const about = [
+    `${esc(e.name)} (${T}) is ${/^[AEIOU]/.test(cn) ? 'an' : 'a'} ${cn.toLowerCase()} ETF${e.i ? ` from ${esc(e.i)}` : ''}, listed on ${e.exch}${since ? ` and trading since ${since}` : ''}.`,
+    e.r1 != null ? `Over the past year, ${T}'s share price ${e.r1 >= 0 ? 'rose' : 'fell'} ${Math.abs(e.r1).toFixed(1)}%${e.tr1 != null && e.ttm ? `, or ${pct(e.tr1)} including dividends paid` : ''}.` : `${T} has traded for less than a year, so it does not have a full 1-year return yet.`,
+    e.ttm ? `It pays dividends ${e.f ? e.f.toLowerCase() : 'periodically'}, distributing ${money(e.ttm)} per share over the last 12 months for a trailing yield of ${e.y ? e.y.toFixed(2) + '%' : 'n/a'}.` : `${T} has not paid a dividend in the last 12 months.`,
+    e.r5 != null ? `Over five years, the price has ${e.r5 >= 0 ? 'grown' : 'declined'} about ${Math.abs(e.r5).toFixed(1)}% per year.` : '',
+  ].filter(Boolean).join(' ');
+  const faq = [
+    [`What is ${T}'s dividend yield?`, e.y ? `${T} has a trailing 12-month dividend yield of ${e.y.toFixed(2)}%, based on ${money(e.ttm)} in distributions per share and a price of ${money(e.price)}.` : `${T} has not paid a dividend in the last 12 months.`],
+    [`How often does ${T} pay dividends?`, e.f ? `${T} paid ${e.npay} distribution${e.npay === 1 ? '' : 's'} in the last 12 months, which means it pays ${e.f.toLowerCase()}.` : `${T} has not paid a distribution in the last 12 months.`],
+    [`How has ${T} performed?`, e.r1 != null ? `${T}'s share price changed ${pct(e.r1)} over the past year${e.r3 != null ? ` and ${pct(e.r3)} per year over three years` : ''}.` : `${T} launched recently and does not have a full year of performance yet.`],
+    [`Who issues ${T}?`, `${T} is offered by ${esc(e.i)}${issN > 1 ? `, which has ${issN} U.S.-listed ETFs` : ''}.`],
+  ];
+  const ld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) },
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: cn, item: `${SITE}/category/${e.c}` }, { '@type': 'ListItem', position: 3, name: T, item: `${SITE}/etf/${tl}` }] }]);
+  const yTitle = e.y ? ` ${e.y.toFixed(2)}% Yield,` : '';
+  const html = page({ title: `${T} ETF:${yTitle} Price, Dividends & Returns | ${e.name.replace(/ ETF$/i, '')}`.slice(0, 120), desc: `${T} (${e.name}): price ${money(e.price)}, ${e.y ? `${e.y.toFixed(2)}% dividend yield, pays ${e.f ? e.f.toLowerCase() : 'periodically'}, ` : ''}${e.r1 != null ? `1-year return ${pct(e.r1)}` : 'recently launched'}. Charts, dividend history and similar ETFs.`, canon: `/etf/${tl}`, ld },
+    `<div class="hero" style="padding-bottom:100px">${blobs('a')}${nav()}<div class="w"><div class="crumb"><a href="/">Home</a> › <a href="/category/${e.c}">${cn}</a> › ${T}</div>
+<div class="fh"><div class="t"><div class="lgo">${T}</div><div><h1>${T}</h1><div class="nm">${esc(e.name)}</div></div></div>
+<div class="fpx"><b>${money(e.price)}</b><span class="${cls(e.chg)}">${pct(e.chg, 2)} today</span>${e.r1 != null ? ` · <span class="${cls(e.r1)}">${pct(e.r1)} 1Y</span>` : ''}<div class="fbtn"><a class="b2" href="/compare?t=${T}${sim[0] ? ',' + sim[0].s : ''}">Compare</a><a class="k" href="/category/${e.c}">More ${cn}</a></div></div></div>
+<div class="pills"><a href="/category/${e.c}">${cn}</a>${issSlug[e.i] ? `<a href="/issuer/${issSlug[e.i]}">Issuer: ${esc(e.i)}</a>` : `<span>Issuer: ${esc(e.i)}</span>`}${e.f ? `<span>Pays ${e.f.toLowerCase()}</span>` : ''}<span>${e.exch}</span>${since ? `<span>Since ${since}</span>` : ''}</div></div></div>
+<div class="w"><div class="fmain"><div>
+<div class="card"><div class="ch"><div><h3>Price</h3><div id="fchg" style="font-size:13px;color:#56625B"></div></div><div class="tfs">${e.w && e.w.length > 52 ? '<button data-n="26">6M</button><button data-n="52" class="on">1Y</button><button data-n="156">3Y</button><button data-n="0">5Y</button>' : '<button data-n="0" class="on">Since launch</button>'}</div></div>
+<div id="fchart" data-w='${JSON.stringify(e.w || [])}' data-t='${JSON.stringify(e.wt || [])}' style="margin-top:12px">${spark(e.w ? e.w.slice(-52) : null, 800, 280, '#13804A', 'rgba(32,178,107,.10)')}</div>
+<div class="kp"><div><small>Dividend yield (TTM)</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b></div><div><small>1-year price return</small><b class="${cls(e.r1)}">${pct(e.r1)}</b></div><div><small>3-year (per year)</small><b class="${cls(e.r3)}">${pct(e.r3)}</b></div><div><small>5-year (per year)</small><b class="${cls(e.r5)}">${pct(e.r5)}</b></div></div></div>
+${dy.length ? `<div class="card" style="margin-top:22px"><h3>Dividends per share, by year</h3><div style="color:#56625B;font-size:13.5px">Total distributions paid each calendar year.${growing ? ' Payouts have grown every year shown.' : ''}</div><div class="bars">${dy.map(([y, v]) => `<div><b>$${v.toFixed(2)}</b><i style="height:${Math.max(4, v / mx * 100).toFixed(1)}%"></i><small>${y}</small></div>`).join('')}</div></div>` : ''}
+<div class="card" style="margin-top:22px"><h3>About ${T}</h3><div class="prose"><p>${about}</p></div></div>
+${sim.length ? `<div class="card" style="margin-top:22px"><h3>Similar ${cn} ETFs</h3><div class="sim">${sim.map(x => `<a href="/etf/${x.s.toLowerCase()}"><b>${x.s}</b><small>${esc(x.name)}</small>${spark(x.w ? x.w.slice(-52) : null, 200, 36, (x.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:6px"><span>${x.y ? 'Yield ' + x.y.toFixed(2) + '%' : 'No dividend'}</span><span class="${cls(x.r1)}">${pct(x.r1)}</span></div></a>`).join('')}</div></div>` : ''}
+<div class="card faq" style="margin-top:22px"><h3>${T} FAQ</h3>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
+</div><div style="display:grid;gap:22px;align-content:start">
+${e.g ? `<div class="grade"><div class="gl">${e.g}</div><div><b style="font-size:16px">Income Grade</b><p>Graded on total return, price stability and payout consistency by TopDividendETFs.</p></div></div>` : ''}
+<div class="card"><h3>Key facts</h3><div class="rows"><div><span>Price</span><b>${money(e.price)}</b></div><div><span>Dividends (12 mo)</span><b>${e.ttm ? money(e.ttm) : '—'}</b></div><div><span>Payments (12 mo)</span><b>${e.npay || 0}</b></div><div><span>Pays</span><b>${e.f || '—'}</b></div><div><span>Category</span><b>${cn}</b></div><div><span>Issuer</span><b>${esc(e.i)}</b></div><div><span>Exchange</span><b>${e.exch}</b></div>${since ? `<div><span>Trading since</span><b>${since}</b></div>` : ''}</div></div>
+<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a>
+<div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income, plus updates when funds like ${T} change their payouts.</p><form data-ml="fund"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
+<div class="card"><h3>Explore</h3><div class="rows"><div><a href="/category/${e.c}" style="color:#13804A;font-weight:700">All ${cn} ETFs →</a></div>${issSlug[e.i] ? `<div><a href="/issuer/${issSlug[e.i]}" style="color:#13804A;font-weight:700">All ${esc(e.i)} ETFs →</a></div>` : ''}<div><a href="/compare?t=${T}${sim.slice(0, 2).map(x => ',' + x.s).join('')}" style="color:#13804A;font-weight:700">Compare ${T} →</a></div></div></div>
+</div></div></div>`);
+  write(`etf/${tl}/index.html`, html);
+  fundCount++;
+}
+
+/* ---------------- static pages ---------------- */
+function simple(rel, title, desc, h1, lede, body) {
+  write(rel, page({ title, desc, canon: '/' + rel.replace(/\/?index\.html$/, '') }, `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><h1>${h1}</h1><p>${lede}</p></div></div><div class="w" style="margin-top:30px"><div class="card prose" style="max-width:860px;margin:0 auto">${body}</div></div>`));
+}
+simple('about/index.html', 'About EverythingETFs', 'EverythingETFs is a free encyclopedia of every U.S.-listed ETF.', 'About EverythingETFs', 'Every ETF, explained in plain English.',
+  `<p>EverythingETFs is a free encyclopedia of every exchange-traded fund listed in the United States. Each fund has its own page with its price, dividend history, trailing yield, returns, payout schedule and similar funds.</p>
+<p>The site is built by the team behind <a href="https://topdividendetfs.com">TopDividendETFs.com</a>, <a href="https://weeklyetfs.com">WeeklyETFs.com</a> and <a href="https://monthlyetfs.com">MonthlyETFs.com</a>. Our founder has been a dividend investor for 11 years and built these tools to make ETF research faster and more honest.</p>
+<h2>Where the data comes from</h2><p>The list of ETFs comes from the official Nasdaq Trader symbol directory, which covers every ETF listed on U.S. exchanges. Prices and distributions come from public market data and are refreshed every day. Yields are trailing 12-month distributions divided by the current price. Data can be delayed or contain errors, so always confirm with the fund's issuer before investing.</p>
+<h2>Not financial advice</h2><p>Everything on this site is for educational purposes only. Nothing here is a recommendation to buy or sell any security.</p>`);
+simple('privacy/index.html', 'Privacy Policy | EverythingETFs', 'Privacy policy for EverythingETFs.com.', 'Privacy Policy', 'Last updated ' + UPD + '.',
+  `<p>EverythingETFs.com uses Google Analytics to understand how visitors use the site. Analytics collects standard information such as pages visited, device type and approximate location. We do not sell personal information.</p><p>If you sign up for our email list, we store your email address with our email provider (MailerLite) to send you the content you requested. You can unsubscribe at any time using the link in any email.</p><p>Questions? Email business@topdividendetfs.com</p>`);
+simple('terms/index.html', 'Terms of Use | EverythingETFs', 'Terms of use for EverythingETFs.com.', 'Terms of Use', 'Last updated ' + UPD + '.',
+  `<p>EverythingETFs.com is provided for informational and educational purposes only. Data is collected from public sources and may be delayed, incomplete or inaccurate. Nothing on this site is investment, tax or legal advice, or a recommendation to buy or sell any security. Investing involves risk, including the loss of principal. Past performance does not guarantee future results.</p><p>Always read a fund's prospectus and consult a qualified professional before investing. By using this site you agree that EverythingETFs and its owners are not liable for any decisions you make based on its content.</p>`);
+simple('advertise/index.html', 'Advertise on EverythingETFs: Exclusive ETF Sponsorship', 'Put your ETF in front of investors researching every U.S. ETF. One exclusive sponsor across every page.', 'Advertise on EverythingETFs', 'One exclusive sponsor. Every page. Every ETF investor.',
+  `<p>EverythingETFs has a dedicated page for every one of the ${N.toLocaleString()} ETFs listed in the U.S., plus category, issuer and comparison pages. Investors come here at the exact moment they are researching which fund to buy.</p>
+<h2>What sponsors get</h2><ul><li>An exclusive 728 × 90 banner at the top and bottom of every page</li><li>A 300 × 250 placement on every ETF page and directory page</li><li>Optional sponsored deep-dive articles about your funds</li><li>Promotion across our network: TopDividendETFs, WeeklyETFs, MonthlyETFs and @DevotedDividend on X</li></ul>
+<h2>Who we are</h2><p>EverythingETFs is part of a network of ETF research sites run by a long-time dividend investor with a large, highly engaged following on X and YouTube. Many of our sponsors have renewed multiple times.</p>
+<p style="margin-top:22px"><a class="k" href="mailto:business@topdividendetfs.com?subject=EverythingETFs%20sponsorship" style="color:#fff;text-decoration:none">Email business@topdividendetfs.com</a></p>`);
+
+/* ---------------- guides ---------------- */
+const GUIDES = JSON.parse(fs.readFileSync('content/guides.json', 'utf8'));
+for (const g of GUIDES) {
+  write(`guides/${g.slug}/index.html`, page({ title: g.title + ' | EverythingETFs', desc: g.desc, canon: `/guides/${g.slug}`, ld: JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.desc, datePublished: g.date, author: { '@type': 'Organization', name: 'EverythingETFs' } }) },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/guides">Guides</a></div><h1>${esc(g.title)}</h1><p>${esc(g.desc)}</p></div></div>
+<div class="w" style="margin-top:30px"><div class="lay lay2"><div class="card prose">${g.html.replace(/\{N\}/g, N.toLocaleString()).replace(/\{CAT:([a-z-]+)\}/g, (_, c) => (byCat[c] || []).length.toLocaleString())}</div>
+<div class="side"><div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income.</p><form data-ml="guide"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div><a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a>
+<div class="card"><h3>More guides</h3><div class="rows">${GUIDES.filter(x => x.slug !== g.slug).map(x => `<div><a href="/guides/${x.slug}" style="font-weight:600">${esc(x.title)}</a></div>`).join('')}</div></div></div></div></div>`));
+}
+write('guides/index.html', page({ title: 'ETF Guides: Plain-English Explainers | EverythingETFs', desc: 'Plain-English guides to ETFs: how they work, covered call ETFs, dividend ETFs, leveraged ETFs and more.', canon: '/guides' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Guides</div><h1>ETF Guides</h1><p>Plain-English explainers for every kind of ETF investor.</p></div></div>
+<div class="w" style="margin-top:30px"><div class="three">${GUIDES.map(g => `<a class="card" href="/guides/${g.slug}" style="display:block"><span style="color:#13804A;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase">${esc(g.tag)}</span><h3 style="margin-top:6px;font-size:20px;line-height:1.25">${esc(g.title)}</h3><p style="color:#56625B;font-size:14px;margin-top:8px">${esc(g.desc)}</p></a>`).join('')}</div></div>`));
+
+/* ---------------- 404, robots, sitemap, CNAME ---------------- */
+write('404.html', page({ title: 'Page not found | EverythingETFs', desc: 'Page not found.', canon: '/404' }, `<div class="hero" style="padding-bottom:80px">${blobs('b')}${nav()}<div class="hc"><h1 class="big">Lost in the ETF universe</h1><p class="lede">That page doesn't exist. Try searching for a fund.</p><div class="bs"><input data-search placeholder="Search any ETF" aria-label="Search ETFs"><button class="k">Search</button></div></div></div>`));
+write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+write('CNAME', 'everythingetfs.com\n');
+const today = new Date().toISOString().slice(0, 10);
+const urls = ['/', '/etfs', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/about', '/advertise', ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+fs.mkdirSync(OUT + '/assets', { recursive: true });
+for (const f of fs.readdirSync('assets')) fs.copyFileSync('assets/' + f, OUT + '/assets/' + f);
+console.log('built', fundCount, 'fund pages,', ISS_LIST.length, 'issuers,', N, 'etfs');
