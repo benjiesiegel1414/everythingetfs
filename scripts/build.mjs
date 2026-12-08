@@ -95,6 +95,13 @@ const RATED = ALL.filter(e => e.g).sort((a, b) => b.sc - a.sc);
 RATED.forEach((e, i) => { e.rk = i + 1; e.beat = Math.round((1 - (i + 0.5) / RATED.length) * 100); });
 { const rc = {}; RATED.forEach(e => { rc[e.c] = (rc[e.c] || 0) + 1; e.crk = rc[e.c]; }); ALL.forEach(e => { e.cn_rated = rc[e.c] || 0; }); }
 const BY = Object.fromEntries(ALL.map(e => [e.s, e]));
+const GUIDES = JSON.parse(fs.readFileSync('content/guides.json', 'utf8'));
+const readMin = h => Math.max(2, Math.round(h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 220));
+const pDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+let POSTS = JSON.parse(fs.readFileSync('content/blog.json', 'utf8'));
+try { const rem = JSON.parse(fs.readFileSync('data/blog-remote.json', 'utf8')); const have = new Set(POSTS.map(p => p.slug)); for (const p of rem) if (p && p.slug && p.html && !have.has(p.slug)) POSTS.push(p); } catch (e) {}
+POSTS = POSTS.filter(p => p.date <= new Date().toISOString().slice(0, 10)).sort((a, b) => b.date.localeCompare(a.date));
+
 const N = ALL.length;
 const byCat = {}; ALL.forEach(e => (byCat[e.c] = byCat[e.c] || []).push(e));
 const byIss = {}; ALL.forEach(e => (byIss[e.i] = byIss[e.i] || []).push(e));
@@ -140,7 +147,7 @@ ${GA ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></
 ${ld ? `<script type="application/ld+json">${ld}</script>` : ''}${extra}</head><body>`;
 }
 function nav() {
-  return `<nav class="top"><a class="logo" href="/"><i></i>everythingetfs</a><div class="nl"><a href="/etfs" class="hide-m">Directory</a><a href="/categories" class="hide-m">Categories</a><a href="/compare" class="hide-m">Compare</a><a href="/top-rated" class="hide-m">Top Rated</a><a href="/new-etfs" class="hide-m">New ETFs</a><a href="/guides" class="hide-m">Guides</a><div class="srch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><a class="k" href="/etfs">All ETFs</a></div></nav>`;
+  return `<nav class="top"><a class="logo" href="/"><i></i>everythingetfs</a><div class="nl"><a href="/etfs" class="hide-m">Directory</a><a href="/categories" class="hide-m">Categories</a><a href="/compare" class="hide-m">Compare</a><a href="/top-rated" class="hide-m">Top Rated</a><a href="/guides" class="hide-m">Guides</a><a href="/blog" class="hide-m">Blog</a><div class="srch">${SVG_S}<input data-search placeholder="Search any ETF…" aria-label="Search ETFs"></div><a class="k" href="/etfs">All ETFs</a></div></nav>`;
 }
 function blobs(set) {
   const S = { a: [[260, 160, 'right:-50px;top:110px'], [170, 105, 'right:120px;top:160px']], b: [[300, 180, 'right:-60px;top:140px'], [200, 120, 'right:90px;top:200px'], [280, 170, 'left:-80px;top:420px'], [170, 110, 'left:120px;top:470px']], f: [[300, 180, 'left:-60px;bottom:-40px'], [260, 160, 'right:-40px;bottom:-30px']] };
@@ -229,6 +236,8 @@ fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, e
 <div class="w"><div class="feats">${feats}</div>
 <div class="bar" style="margin-top:30px"><div><b>Run an ETF? Sponsor EverythingETFs</b><p>One exclusive partner across every page of the site.</p></div><a class="k" href="/advertise">See sponsorship</a></div>
 <div class="stats"><div><b>${N.toLocaleString()}</b><span>U.S. ETFs tracked</span></div><div><b>${ISS_LIST.length}+</b><span>issuers covered</span></div><div><b>${CAT_ORDER.length}</b><span>categories to browse</span></div></div>
+<div class="beg"><div class="begl"><span class="gt">New to ETFs?</span><h2>Start here. No finance degree needed.</h2><p>I started investing with no background at all. These short guides are the ones I wish I'd had: what an ETF is, where to buy one, and how to put your first dollars to work.</p><a class="k" href="/guides">Browse all guides</a></div><ol class="begs">${GUIDES.filter(g => g.section === 'Start here').slice(0, 4).map((g, i) => `<li><a href="/guides/${g.slug}"><i>${i + 1}</i><b>${esc(g.title.split(':')[0])}</b><em>${readMin(g.html)} min</em></a></li>`).join('')}</ol></div>
+${POSTS.length ? `<div class="sec"><div class="sh"><h2>Today's ETF breakdown</h2><p>One fund a day, explained like a friend would.</p></div><a class="card blead" href="/blog/${POSTS[0].slug}"><span class="gt">${esc(POSTS[0].tag || 'ETF of the Day')} · ${pDate(POSTS[0].date)}</span><h2>${esc(POSTS[0].title)}</h2><p>${esc(POSTS[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read today's post →</span></a><p style="text-align:center;margin-top:18px"><a class="b2" href="/blog">See every post →</a></p></div>` : ''}
 <div class="sec"><div class="sh"><h2>Most popular right now</h2><p>Live prices, yields and 1-year returns.</p></div><div class="tiles">${tiles}</div></div>
 <a class="ad h" href="/advertise"><span>Advertise your ETF here</span><b>Become the exclusive sponsor of EverythingETFs →</b></a>
 <div class="sec"><div class="three">
@@ -427,15 +436,65 @@ ${sim.length ? `<div class="card" style="margin-top:22px"><h3>Similar ${cn} ETFs
 function simple(rel, title, desc, h1, lede, body) {
   write(rel, page({ title, desc, canon: '/' + rel.replace(/\/?index\.html$/, '') }, `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><h1>${h1}</h1><p>${lede}</p></div></div><div class="w" style="margin-top:30px"><div class="card prose" style="max-width:860px;margin:0 auto">${body}</div></div>`));
 }
-simple('about/index.html', 'About EverythingETFs', 'EverythingETFs is a free encyclopedia of every U.S.-listed ETF.', 'About EverythingETFs', 'Every ETF, explained in plain English.',
-  `<p>EverythingETFs is a free encyclopedia of every exchange-traded fund listed in the United States. Each fund has its own page with its price, dividend history, trailing yield, returns, payout schedule and similar funds.</p>
-<p>The site is built by the team behind <a href="https://topdividendetfs.com">TopDividendETFs.com</a>, <a href="https://weeklyetfs.com">WeeklyETFs.com</a> and <a href="https://monthlyetfs.com">MonthlyETFs.com</a>. Our founder has been a dividend investor for 11 years and built these tools to make ETF research faster and more honest.</p>
-<h2>Where the data comes from</h2><p>The list of ETFs comes from the official Nasdaq Trader symbol directory, which covers every ETF listed on U.S. exchanges. Prices and distributions come from public market data and are refreshed every day. Yields are trailing 12-month distributions divided by the current price. Data can be delayed or contain errors, so always confirm with the fund's issuer before investing.</p>
-<h2>Not financial advice</h2><p>Everything on this site is for educational purposes only. Nothing here is a recommendation to buy or sell any security.</p>`);
-simple('privacy/index.html', 'Privacy Policy | EverythingETFs', 'Privacy policy for EverythingETFs.com.', 'Privacy Policy', 'Last updated ' + UPD + '.',
-  `<p>EverythingETFs.com uses Google Analytics to understand how visitors use the site. Analytics collects standard information such as pages visited, device type and approximate location. We do not sell personal information.</p><p>If you sign up for our email list, we store your email address with our email provider (MailerLite) to send you the content you requested. You can unsubscribe at any time using the link in any email.</p><p>Questions? Email business@topdividendetfs.com</p>`);
-simple('terms/index.html', 'Terms of Use | EverythingETFs', 'Terms of use for EverythingETFs.com.', 'Terms of Use', 'Last updated ' + UPD + '.',
-  `<p>EverythingETFs.com is provided for informational and educational purposes only. Data is collected from public sources and may be delayed, incomplete or inaccurate. Nothing on this site is investment, tax or legal advice, or a recommendation to buy or sell any security. Investing involves risk, including the loss of principal. Past performance does not guarantee future results.</p><p>Always read a fund's prospectus and consult a qualified professional before investing. By using this site you agree that EverythingETFs and its owners are not liable for any decisions you make based on its content.</p>`);
+simple('about/index.html', 'About EverythingETFs: Built by an Everyday Investor', 'EverythingETFs was built by an everyday investor with no finance background who spent a decade learning ETFs the hard way, to help others do it faster.', 'Hi, I’m Benjie.', 'I built EverythingETFs for the investor I was ten years ago.',
+  `<p class="lead">I don't have a finance degree. I never worked on Wall Street. About a decade ago I was just a regular guy who wanted his money to work harder, and I had no idea where to start.</p>
+<p>So I taught myself. I read everything I could find, made plenty of mistakes, and slowly figured out what actually works: owning great funds, keeping costs low, reinvesting every dividend and staying patient for years at a time. ETFs were the tool that made it all click.</p>
+<p>That approach changed my life. By building my portfolio one paycheck and one dividend at a time, I was able to build real, generational wealth at a young age, all on my own and all from lessons I learned the hard way. No inheritance, no outside money, no special connections.</p>
+<h2>Why I build websites like this one</h2>
+<p>Along the way I realized how much of the investing world is built to confuse people. Jargon, paywalls, flashy yields with hidden catches, and "research" that's really just marketing. Everyday investors deserve better than that.</p>
+<p>So I started building the tools I wished I'd had. Today that's a whole family of free, focused websites, including <a href="https://topdividendetfs.com">TopDividendETFs.com</a>, <a href="https://weeklyetfs.com">WeeklyETFs.com</a>, <a href="https://monthlyetfs.com">MonthlyETFs.com</a> and <a href="https://dividendprojection.com">DividendProjection.com</a>. EverythingETFs is the biggest of them: one place for every ETF in the country, explained in plain English.</p>
+<h2>What you'll find here</h2>
+<ul><li><b>Every U.S. ETF</b>: ${N.toLocaleString()} funds, each with its own page, updated every trading day.</li><li><b>The <a href="/methodology">EverythingETFs Grade</a></b>: our own A+ to F rating, built from more than 25 measurements and recalculated every week.</li><li><b><a href="/guides">Beginner guides</a></b> and free calculators for people just getting started.</li><li><b><a href="/blog">A daily blog</a></b> where I break down one ETF at a time, honestly.</li></ul>
+<h2>How we keep it honest</h2>
+<ul><li>Grades come from data and the same published rules for every fund. Nobody can pay for a grade.</li><li>Sponsored placements are always labeled, and they never change a fund's grade or ranking.</li><li>When a fund has a real weakness, we say so, even if it's a popular one.</li></ul>
+<h2>Where the data comes from</h2>
+<p>The list of ETFs comes from the official Nasdaq Trader symbol directory, which covers every ETF listed on U.S. exchanges. Prices, distributions, assets and fees come from public market data and refresh every trading day. Data can be delayed or occasionally wrong, so always confirm important details with the fund's issuer before investing.</p>
+<h2>Say hello</h2>
+<p>Questions, corrections or ideas for the site? I read everything. Email <a href="mailto:business@topdividendetfs.com">business@topdividendetfs.com</a></p>
+<p style="color:#8A948E;font-size:13px">Everything on EverythingETFs is for educational purposes. I share what I've learned and how I think about funds, but nothing here is personalized financial advice or a recommendation to buy or sell any security. Always do your own research.</p>`);
+simple('privacy/index.html', 'Privacy Policy | EverythingETFs', 'How EverythingETFs.com collects, uses and protects information.', 'Privacy Policy', 'Last updated ' + UPD + '.',
+  `<p>Your privacy matters to us. This policy explains what information EverythingETFs.com ("we", "us") collects, how we use it and the choices you have. EverythingETFs.com is operated by Dividend Empire Co LLC.</p>
+<h2>Information we collect</h2>
+<ul><li><b>Information you give us.</b> If you sign up for our email list, we collect your email address. If you email us, we receive whatever you choose to send.</li><li><b>Usage information.</b> We use Google Analytics to understand how visitors use the site, such as pages viewed, time on page, device and browser type, and approximate location (city or region). This is collected using cookies and similar technologies.</li><li><b>Information stored in your browser.</b> Some features may remember settings on your own device. That information stays in your browser.</li></ul>
+<h2>How we use information</h2>
+<ul><li>To run, maintain and improve the site.</li><li>To send the emails you asked for, such as our free ETF picks. Every email includes an unsubscribe link.</li><li>To understand which pages and tools are most useful.</li><li>To respond to your messages.</li></ul>
+<p>We do not sell your personal information.</p>
+<h2>Who we share it with</h2>
+<p>We share information only with service providers that help us run the site, such as our web host, analytics provider (Google) and email provider (MailerLite), and only as needed for them to provide those services. We may also disclose information if required by law.</p>
+<h2>Cookies and your choices</h2>
+<p>You can block or delete cookies in your browser settings, and you can opt out of Google Analytics with Google's browser add-on. You can unsubscribe from our emails at any time using the link in any email.</p>
+<h2>Advertising</h2>
+<p>We may show sponsored placements from ETF issuers and financial companies. These are labeled. If you click one, the sponsor's own privacy policy applies on their site.</p>
+<h2>Children</h2>
+<p>EverythingETFs is not directed to children under 13, and we do not knowingly collect information from them.</p>
+<h2>Your rights</h2>
+<p>Depending on where you live, you may have the right to access, correct or delete personal information we hold about you. To make a request, email business@topdividendetfs.com</p>
+<h2>Changes</h2>
+<p>We may update this policy from time to time. The date at the top shows when it last changed.</p>
+<h2>Contact</h2>
+<p>Dividend Empire Co LLC, Wellington, Florida. Email business@topdividendetfs.com</p>`);
+simple('terms/index.html', 'Terms of Use | EverythingETFs', 'The terms that apply when you use EverythingETFs.com.', 'Terms of Use', 'Last updated ' + UPD + '.',
+  `<p>By using EverythingETFs.com (the "site"), operated by Dividend Empire Co LLC, you agree to these terms. If you don't agree, please don't use the site.</p>
+<h2>Educational purposes only</h2>
+<p>Everything on this site, including fund pages, grades, rankings, lists, calculators, guides and blog posts, is for general educational and informational purposes. It is not investment, tax, legal or financial advice, and it is not a recommendation or offer to buy or sell any security. We are not a registered investment adviser or broker-dealer. Consider talking with a licensed professional about your own situation.</p>
+<h2>Grades, opinions and data</h2>
+<p>The EverythingETFs Grade and any rankings are our own opinions, produced by the published methodology from data we believe to be reliable. Data comes from public and third-party sources, may be delayed, incomplete or inaccurate, and is provided "as is". Past performance does not guarantee future results. Investing involves risk, including the possible loss of principal. Always read a fund's prospectus and confirm details with the issuer before investing.</p>
+<h2>Calculators</h2>
+<p>Calculators use simplified assumptions, such as steady returns or yields, for illustration only. Real results will differ.</p>
+<h2>Sponsored content</h2>
+<p>Some placements on the site are paid sponsorships and are labeled as such. Sponsorships never change a fund's grade or ranking.</p>
+<h2>Acceptable use</h2>
+<p>You may use the site for personal, non-commercial purposes. Please don't scrape the site at scale, copy large portions of its content or data for redistribution, or interfere with how the site works.</p>
+<h2>Intellectual property</h2>
+<p>The site's design, text, grades, lists and graphics belong to Dividend Empire Co LLC. Fund names and trademarks belong to their owners.</p>
+<h2>Links</h2>
+<p>We link to other websites for convenience. We are not responsible for their content or practices.</p>
+<h2>Limitation of liability</h2>
+<p>To the fullest extent allowed by law, Dividend Empire Co LLC is not liable for any losses or damages arising from your use of the site or reliance on its content.</p>
+<h2>Changes</h2>
+<p>We may update these terms at any time. Continued use of the site means you accept the current terms.</p>
+<h2>Contact</h2>
+<p>Questions about these terms? Email business@topdividendetfs.com</p>`);
 simple('advertise/index.html', 'Advertise on EverythingETFs: Exclusive ETF Sponsorship', 'Put your ETF in front of investors researching every U.S. ETF. One exclusive sponsor across every page.', 'Advertise on EverythingETFs', 'One exclusive sponsor. Every page. Every ETF investor.',
   `<p>EverythingETFs has a dedicated page for every one of the ${N.toLocaleString()} ETFs listed in the U.S., plus category, issuer and comparison pages. Investors come here at the exact moment they are researching which fund to buy.</p>
 <h2>What sponsors get</h2><ul><li>An exclusive 728 × 90 banner at the top and bottom of every page</li><li>A 300 × 250 placement on every ETF page and directory page</li><li>Optional sponsored deep-dive articles about your funds</li><li>Promotion across our network: TopDividendETFs, WeeklyETFs, MonthlyETFs and @DevotedDividend on X</li></ul>
@@ -443,24 +502,60 @@ simple('advertise/index.html', 'Advertise on EverythingETFs: Exclusive ETF Spons
 <p style="margin-top:22px"><a class="k" href="mailto:business@topdividendetfs.com?subject=EverythingETFs%20sponsorship" style="color:#fff;text-decoration:none">Email business@topdividendetfs.com</a></p>`);
 
 /* ---------------- guides ---------------- */
-const GUIDES = JSON.parse(fs.readFileSync('content/guides.json', 'utf8'));
+const G_SECTIONS = [['Start here', 'New to ETFs? Start at the top and work down. No jargon, no finance degree needed.'], ['Building wealth', 'Turning a few ETFs into a plan that grows.'], ['Income strategies', 'How income and covered call ETFs really pay you.'], ['Costs and taxes', 'The quiet things that eat returns, and how to keep more.'], ['Advanced', 'Powerful tools that need extra care.']];
+const START_ORDER = ['what-is-an-etf', 'where-to-buy-etfs', 'how-to-buy-your-first-etf', 'etf-vs-individual-stocks', 'etf-vs-mutual-fund', 'how-to-choose-an-etf', 'how-to-read-an-etf-page'];
+GUIDES.sort((x, y) => { const i = START_ORDER.indexOf(x.slug), j = START_ORDER.indexOf(y.slug); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+const fill = h => h.replace(/\{N\}/g, N.toLocaleString()).replace(/\{CAT:([a-z-]+)\}/g, (_, c) => (byCat[c] || []).length.toLocaleString());
+const TOOLS = [['/guides/dollar-cost-averaging', 'Growth calculator', 'See what monthly investing can grow into.'], ['/guides/expense-ratios-explained', 'Fee calculator', 'What a fund’s fee really costs over decades.'], ['/guides/dividend-income-calculator', 'Dividend income calculator', 'Pick any ETF and see the paycheck it pays.'], ['/compare', 'Compare ETFs', 'Line up to four funds side by side.']];
+const AUTHOR = { '@type': 'Person', name: 'Benjie', url: SITE + '/about' };
 for (const g of GUIDES) {
-  write(`guides/${g.slug}/index.html`, page({ title: g.title + ' | EverythingETFs', desc: g.desc, canon: `/guides/${g.slug}`, ld: JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.desc, datePublished: g.date, author: { '@type': 'Organization', name: 'EverythingETFs' } }) },
-    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/guides">Guides</a></div><h1>${esc(g.title)}</h1><p>${esc(g.desc)}</p></div></div>
-<div class="w" style="margin-top:30px"><div class="lay lay2"><div class="card prose">${g.html.replace(/\{N\}/g, N.toLocaleString()).replace(/\{CAT:([a-z-]+)\}/g, (_, c) => (byCat[c] || []).length.toLocaleString())}</div>
-<div class="side"><div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income.</p><form data-ml="guide"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div><a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a>
-<div class="card"><h3>More guides</h3><div class="rows">${GUIDES.filter(x => x.slug !== g.slug).map(x => `<div><a href="/guides/${x.slug}" style="font-weight:600">${esc(x.title)}</a></div>`).join('')}</div></div></div></div></div>`));
+  const sec = GUIDES.filter(x => x.section === g.section && x.slug !== g.slug).slice(0, 6);
+  write(`guides/${g.slug}/index.html`, page({ title: g.title + ' | EverythingETFs', desc: g.desc, canon: `/guides/${g.slug}`, ld: JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.desc, datePublished: g.date, author: AUTHOR, publisher: { '@type': 'Organization', name: 'EverythingETFs', url: SITE } }) },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/guides">Guides</a> › ${esc(g.section || 'Guides')}</div><h1>${esc(g.title)}</h1><p>${esc(g.desc)}</p><div class="byl"><span class="av">B</span><span>By <a href="/about">Benjie</a> · ${readMin(g.html)} min read · Updated ${UPD}</span></div></div></div>
+<div class="w" style="margin-top:30px"><div class="lay lay2"><article class="card prose guide">${fill(g.html)}</article>
+<div class="side"><div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income.</p><form data-ml="guide"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
+<div class="card"><h3>${esc(g.section || 'More guides')}</h3><div class="rows">${sec.map(x => `<div><a href="/guides/${x.slug}" style="font-weight:600">${esc(x.title)}</a></div>`).join('') || `<div><a href="/guides">All guides →</a></div>`}</div></div>
+<div class="card"><h3>Free tools</h3><div class="rows">${TOOLS.map(t => `<div><a href="${t[0]}" style="font-weight:600;color:#13804A">${t[1]} →</a></div>`).join('')}</div></div>
+<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a></div></div></div>`));
 }
-write('guides/index.html', page({ title: 'ETF Guides: Plain-English Explainers | EverythingETFs', desc: 'Plain-English guides to ETFs: how they work, covered call ETFs, dividend ETFs, leveraged ETFs and more.', canon: '/guides' },
-  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Guides</div><h1>ETF Guides</h1><p>Plain-English explainers for every kind of ETF investor.</p></div></div>
-<div class="w" style="margin-top:30px"><div class="three">${GUIDES.map(g => `<a class="card" href="/guides/${g.slug}" style="display:block"><span style="color:#13804A;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase">${esc(g.tag)}</span><h3 style="margin-top:6px;font-size:20px;line-height:1.25">${esc(g.title)}</h3><p style="color:#56625B;font-size:14px;margin-top:8px">${esc(g.desc)}</p></a>`).join('')}</div></div>`));
+{
+  const startList = GUIDES.filter(g => g.section === 'Start here');
+  const secHtml = G_SECTIONS.slice(1).map(([name, blurb]) => { const a = GUIDES.filter(g => g.section === name); return a.length ? `<div class="sec" style="margin-top:46px"><div class="sh2"><h2 style="font-size:26px">${name}</h2><span style="color:#56625B">${blurb}</span></div><div class="three" style="margin-top:16px">${a.map(g => `<a class="card gcardl" href="/guides/${g.slug}"><span class="gt">${esc(g.tag)}</span><h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><em>${readMin(g.html)} min read</em></a>`).join('')}</div></div>` : ''; }).join('');
+  write('guides/index.html', page({ title: 'ETF Guides for Beginners: Learn ETFs in Plain English | EverythingETFs', desc: 'Free, plain-English ETF guides for everyday investors: what an ETF is, where to buy one, how dividends and taxes work, plus free calculators.', canon: '/guides' },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Guides</div><h1>ETF guides for real people</h1><p>No finance degree needed. I didn't have one either. Start with the basics, use the free calculators, and build from there.</p></div></div>
+<div class="w" style="margin-top:30px">
+<div class="card path"><div class="sh2"><h2 style="font-size:24px">Start here: your first ETF in ${startList.length} steps</h2><span style="color:#56625B">${startList.reduce((a, g) => a + readMin(g.html), 0)} minutes of reading, total</span></div><ol class="pathl">${startList.map((g, i) => `<li><a href="/guides/${g.slug}"><i>${i + 1}</i><div><b>${esc(g.title)}</b><small>${esc(g.desc)}</small></div><em>${readMin(g.html)} min</em></a></li>`).join('')}</ol></div>
+<div class="sec" style="margin-top:46px"><div class="sh2"><h2 style="font-size:26px">Free calculators and tools</h2></div><div class="tlg">${TOOLS.map(t => `<a href="${t[0]}"><b>${t[1]}</b><p>${t[2]}</p><span>Open →</span></a>`).join('')}</div></div>
+${secHtml}</div>`));
+}
+
+/* ---------------- blog ---------------- */
+function snap(t) {
+  const e = BY[t]; if (!e) return '';
+  return `<aside class="snap"><div class="snh"><div><b><a href="/etf/${t.toLowerCase()}">${t}</a></b><small>${esc(e.name)}</small></div>${e.g ? `<a class="hgr ${gcl(e.g)}" href="/etf/${t.toLowerCase()}#grade" style="margin:0">${e.g}</a>` : ''}</div>
+<div class="sng"><div><small>Price</small><b>${money(e.price)}</b></div><div><small>Yield (TTM)</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b></div><div><small>1-year price</small><b class="${cls(e.r1)}">${pct(e.r1)}</b></div><div><small>Expense ratio</small><b>${e.er != null ? (+e.er).toFixed(2) + '%' : '—'}</b></div></div>
+${spark(e.w ? e.w.slice(-52) : null, 300, 60, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E', 'rgba(32,178,107,.10)')}<a class="b2" href="/etf/${t.toLowerCase()}" style="display:block;text-align:center;margin-top:10px">Full ${t} page and grade →</a><small style="color:#8A948E;display:block;margin-top:8px">Live data, updated daily.</small></aside>`;
+}
+for (const p of POSTS) {
+  const more = POSTS.filter(x => x.slug !== p.slug).slice(0, 5);
+  write(`blog/${p.slug}/index.html`, page({ title: p.title + ' | EverythingETFs', desc: p.desc, canon: `/blog/${p.slug}`, ld: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.desc, datePublished: p.date, author: AUTHOR, publisher: { '@type': 'Organization', name: 'EverythingETFs', url: SITE } }) },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/blog">Blog</a>${p.ticker ? ` › <a href="/etf/${p.ticker.toLowerCase()}">${p.ticker}</a>` : ''}</div><span class="gt">${esc(p.tag || 'ETF of the Day')}</span><h1>${esc(p.title)}</h1><p>${esc(p.desc)}</p><div class="byl"><span class="av">B</span><span>By <a href="/about">Benjie</a> · ${pDate(p.date)} · ${readMin(p.html)} min read</span></div></div></div>
+<div class="w" style="margin-top:30px"><div class="lay lay2"><article class="card prose guide">${fill(p.html)}</article>
+<div class="side">${p.ticker ? snap(p.ticker) : ''}<div class="nlc"><b>Get 7 free ETF picks</b><p>One email, our favorite ETFs for growth and income.</p><form data-ml="blog"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
+${more.length ? `<div class="card"><h3>More from the blog</h3><div class="rows">${more.map(x => `<div><a href="/blog/${x.slug}" style="font-weight:600">${esc(x.title)}</a></div>`).join('')}</div></div>` : ''}
+<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a></div></div></div>`));
+}
+write('blog/index.html', page({ title: 'The EverythingETFs Blog: One ETF, Explained Every Day', desc: 'One ETF a day, explained by a real investor: what it owns, what it pays, what I like and what would make me pause.', canon: '/blog' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Blog</div><h1>One ETF, every day</h1><p>Each day I pick one fund and break it down the way I'd explain it to a friend: what it really owns, what it pays, how it holds up when markets drop, and whether I'd own it.</p></div></div>
+<div class="w" style="margin-top:30px">${POSTS.length ? `<a class="card blead" href="/blog/${POSTS[0].slug}"><span class="gt">${esc(POSTS[0].tag || 'ETF of the Day')} · ${pDate(POSTS[0].date)}</span><h2>${esc(POSTS[0].title)}</h2><p>${esc(POSTS[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read it →</span></a>
+<div class="three" style="margin-top:22px">${POSTS.slice(1).map(p => `<a class="card gcardl" href="/blog/${p.slug}"><span class="gt">${p.ticker ? '$' + p.ticker + ' · ' : ''}${pDate(p.date)}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p></a>`).join('')}</div>` : '<p>First post coming soon.</p>'}</div>`));
 
 /* ---------------- 404, robots, sitemap, CNAME ---------------- */
 write('404.html', page({ title: 'Page not found | EverythingETFs', desc: 'Page not found.', canon: '/404' }, `<div class="hero" style="padding-bottom:80px">${blobs('b')}${nav()}<div class="hc"><h1 class="big">Lost in the ETF universe</h1><p class="lede">That page doesn't exist. Try searching for a fund.</p><div class="bs"><input data-search placeholder="Search any ETF" aria-label="Search ETFs"><button class="k">Search</button></div></div></div>`));
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 write('CNAME', 'everythingetfs.com\n');
 const today = new Date().toISOString().slice(0, 10);
-const urls = ['/', '/etfs', '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/about', '/advertise', ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
+const urls = ['/', '/etfs', '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/blog', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 fs.mkdirSync(OUT + '/assets', { recursive: true });
 for (const f of fs.readdirSync('assets')) fs.copyFileSync('assets/' + f, OUT + '/assets/' + f);
