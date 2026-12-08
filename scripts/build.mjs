@@ -179,7 +179,7 @@ fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, e
 <div class="hc"><h1 class="big">Every ETF on earth.<br>One place.</h1><p class="lede">Every U.S.-listed ETF with prices, yields, returns and payout schedules, compared and explained in plain English. Free.</p>
 <div class="bs"><input data-search placeholder="Search SCHD, QQQ or &ldquo;covered call&rdquo;" aria-label="Search ETFs"><button class="k">Search</button></div>
 <div class="note"><i></i>${N.toLocaleString()} ETFs tracked · updated ${UPD}</div></div>
-<div class="gw"><canvas id="globe" aria-hidden="true"></canvas>${S ? `<a class="chip" href="/etf/schd" style="left:-150px;top:70px"><b>SCHD</b><span class="${cls(S.r1)}">${pct(S.r1)} past year</span></a>` : ''}${Q && Q.y ? `<a class="chip" href="/etf/qqqi" style="right:-150px;top:210px"><b>QQQI</b>${Q.y.toFixed(1)}% yield</a>` : ''}</div></div>
+<div class="gw"><canvas id="globe" aria-hidden="true"></canvas>${S ? `<a class="chip" href="/etf/schd" style="left:-120px;top:120px"><b>SCHD</b><span class="${cls(S.r1)}">${pct(S.r1)} past year</span></a>` : ''}${Q && Q.y ? `<a class="chip" href="/etf/qqqi" style="right:-110px;top:310px"><b>QQQI</b>${Q.y.toFixed(1)}% yield</a>` : ''}</div></div>
 <div class="w"><div class="feats">${feats}</div>
 <div class="bar" style="margin-top:30px"><div><b>Run an ETF? Sponsor EverythingETFs</b><p>One exclusive partner across every page of the site.</p></div><a class="k" href="/advertise">See sponsorship</a></div>
 <div class="stats"><div><b>${N.toLocaleString()}</b><span>U.S. ETFs tracked</span></div><div><b>${ISS_LIST.length}+</b><span>issuers covered</span></div><div><b>${CAT_ORDER.length}</b><span>categories to browse</span></div></div>
