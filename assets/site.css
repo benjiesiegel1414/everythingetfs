@@ -507,3 +507,5 @@ a.k:hover::after{transform:translateX(3px) rotate(-8deg)}
 @media(max-width:1100px){.nl>a.hide-m[href="/blog"],.nl>a.hide-m[href="/guides"]{display:none}}
 .hero.rank .pills a,.hero.rank .pills span{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.18)}
 .hero.rank .pills a:hover{background:rgba(255,255,255,.22)}
+.vsh{display:flex;align-items:center;gap:18px;margin-top:22px}.vsh a{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px 22px;color:#fff;text-decoration:none;min-width:150px}.vsh b{display:block;font-size:30px}.vsh span{color:rgba(255,255,255,.7);font-size:13px}.vsh em{font-style:normal;color:rgba(255,255,255,.6);font-weight:800}
+.vst td.win{color:#0E6B3C;font-weight:800;background:#F2FBF6}

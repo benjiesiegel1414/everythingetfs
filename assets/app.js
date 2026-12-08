@@ -13,6 +13,13 @@
     return loading;
   }
   EE.load = load;
+  let IDX = null, iload = null;
+  function loadIdx() { // tiny search index (ticker, name, popularity) so search is instant on phones
+    if (DATA) return Promise.resolve(DATA);
+    if (IDX) return Promise.resolve(IDX);
+    if (!iload) iload = fetch('/data/search.json').then(r => r.json()).then(j => (IDX = { etfs: j.map(a => ({ s: a[0], n: a[1], pop: a[2] || 0 })) })).catch(() => load());
+    return iload;
+  }
 
   /* ---------- search autocomplete ---------- */
   function rank(list, q) {
@@ -28,9 +35,9 @@
   $$('[data-search]').forEach(inp => {
     const box = document.createElement('div'); box.className = 'ac'; inp.parentElement.appendChild(box);
     let items = [], idx = -1;
-    inp.addEventListener('focus', load);
+    inp.addEventListener('focus', loadIdx);
     inp.addEventListener('input', async () => {
-      const d = await load(); items = rank(d.etfs, inp.value); idx = -1;
+      const d = await loadIdx(); items = rank(d.etfs, inp.value); idx = -1;
       const pre = inp.dataset.search === 'value' ? '/value/' : '/etf/';
       box.innerHTML = items.map(e => `<a href="${pre}${e.s.toLowerCase()}"><b>${e.s}</b><span>${e.n}</span></a>`).join('');
       box.style.display = items.length ? 'block' : 'none';
