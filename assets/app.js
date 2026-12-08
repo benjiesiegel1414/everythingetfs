@@ -199,6 +199,14 @@
   };
   document.querySelectorAll('.tool[data-tool]').forEach(el => { const f = TOOLS[el.dataset.tool]; if (f) f(el); });
 
+  /* ---------- sortable tables ---------- */
+  document.querySelectorAll('table[data-sort]').forEach(t => t.querySelectorAll('th').forEach((th, i) => th.addEventListener('click', () => {
+    const tb = t.tBodies[0], rows = [...tb.rows], dir = th.dataset.d = th.dataset.d === 'a' ? 'd' : 'a';
+    const val = r => { const c = r.cells[i]; return c.dataset.v != null ? +c.dataset.v : c.textContent.trim().toLowerCase(); };
+    rows.sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * (dir === 'a' ? 1 : -1); });
+    rows.forEach(r => tb.appendChild(r));
+  })));
+
   /* ---------- globe ---------- */
   const g = document.getElementById('globe');
   if (g && window.Globe) Globe(g, { color: '#0F1A14', color2: '#13804A' });
