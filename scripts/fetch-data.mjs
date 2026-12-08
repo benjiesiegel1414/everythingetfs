@@ -4,12 +4,28 @@ import fs from 'node:fs';
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const T0 = Date.now(), BUDGET = (+process.env.FETCH_MINUTES || 14) * 60000;
+let YH = { ...UA }, n429 = 0, nOk = 0;
+
+// Yahoo is friendlier with a session cookie (helps on cloud/CI IPs)
+async function yahooCookie() {
+  try {
+    const r = await fetch('https://fc.yahoo.com', { headers: UA, redirect: 'manual' });
+    const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get('set-cookie')].filter(Boolean);
+    const ck = sc.map(c => c.split(';')[0]).join('; ');
+    if (ck) YH = { ...UA, Cookie: ck };
+    console.log('yahoo cookie', ck ? 'ok' : 'none');
+  } catch (e) { console.log('cookie failed', e.message); }
+}
 
 async function get(url, tries = 3) {
   for (let i = 0; i < tries; i++) {
+    if (Date.now() - T0 > BUDGET) return null;
     try {
-      const r = await fetch(url, { headers: UA });
-      if (r.status === 429) { await sleep(1500 * (i + 1)); continue; }
+      const u = i % 2 ? url.replace('query1.', 'query2.') : url;
+      const r = await fetch(u, { headers: YH, signal: AbortSignal.timeout(15000) });
+      if (r.status === 429) { n429++; await sleep(2000 * (i + 1)); continue; }
+      nOk++;
       if (!r.ok) return null;
       return await r.json();
     } catch (e) { await sleep(800 * (i + 1)); }
@@ -65,6 +81,9 @@ function summarize(daily, weekly) {
 async function main() {
   const list = await universe();
   console.log('universe', list.length);
+  await yahooCookie();
+  let prev = {};
+  try { for (const e of JSON.parse(fs.readFileSync('data/universe.json', 'utf8')).etfs) prev[e.s] = e; console.log('previous data', Object.keys(prev).length); } catch (e) { console.log('no previous data'); }
   const res = [];
   let i = 0;
   const q = [...list];
@@ -76,15 +95,18 @@ async function main() {
         get(`https://query1.finance.yahoo.com/v8/finance/chart/${e.s}?range=5y&interval=1wk&events=div`)
       ]);
       const s = summarize(d?.chart?.result?.[0], w?.chart?.result?.[0]);
-      res.push({ ...e, ...s });
-      if (++i % 500 === 0) console.log(i);
+      const p = prev[e.s];
+      // keep yesterday's numbers for anything that failed today
+      res.push(s.price ? { ...(p || {}), ...e, ...s } : (p ? { ...p, ...e } : { ...e, ...s }));
+      if (++i % 500 === 0) console.log(i, 'ok', nOk, '429s', n429, Math.round((Date.now() - T0) / 1000) + 's');
     }
   }
   await Promise.all(Array.from({ length: 8 }, worker));
   res.sort((a, b) => a.s.localeCompare(b.s));
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync('data/universe.json', JSON.stringify({ updated: new Date().toISOString(), etfs: res }));
-  console.log('with price', res.filter(r => r.price).length);
+  console.log('with price', res.filter(r => r.price).length, 'ok', nOk, '429s', n429);
+  if (res.filter(r => r.price).length < list.length * 0.5) { console.log('too little data, failing so the live site is kept'); process.exit(1); }
   try {
     const idx = await (await fetch('https://topdividendetfs.com/data/search-index.json', { headers: UA })).json();
     const g = {}; idx.filter(x => x.t === 'e' && x.g).forEach(x => g[x.s] = x.g);
