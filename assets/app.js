@@ -290,4 +290,20 @@
     [g, yrs, rv, amt].forEach(x => x.addEventListener('input', calc)); calc();
     $$('[data-g]').forEach(b => b.addEventListener('click', () => { g.value = b.dataset.g; calc(); }));
   }
+
+  /* ---------- conversion tracking (GA4) ---------- */
+  document.addEventListener('click', ev => {
+    if (!window.gtag) return;
+    const a = ev.target.closest('a,button'); if (!a) return;
+    const h = a.getAttribute('href') || '';
+    if (a.classList.contains('pro') || /topdividendetfspro\.com/.test(h)) gtag('event', 'pro_click', { placement: a.classList.contains('pro-h') ? 'banner' : a.classList.contains('pro-s') ? 'sidebar' : 'link', page: location.pathname });
+    else if (/sec\.gov/.test(h)) gtag('event', 'sec_filing_click', { page: location.pathname });
+    else if (a.dataset.star) gtag('event', 'watchlist_star', { ticker: a.dataset.star });
+    else if (a.dataset.p) gtag('event', 'screener_preset', { preset: a.textContent.trim() });
+    else if (a.id === 'scsv') gtag('event', 'screener_export');
+    else if (a.id === 'sshare') gtag('event', 'screener_share');
+    else if (/^\/value\//.test(h)) gtag('event', 'value_tool_open', { ticker: h.split('/')[2] });
+    else if (/^\/advertise/.test(h)) gtag('event', 'advertise_click', { page: location.pathname });
+  });
 })();
+
