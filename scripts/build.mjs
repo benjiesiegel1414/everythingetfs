@@ -156,10 +156,11 @@ function tile(e) {
 }
 function li(e, val) { return `<a href="/etf/${e.s.toLowerCase()}"><span class="lg">${e.s}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em class="${val[1]}">${val[0]}</em></a>`; }
 
+const bigMoney = v => v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : '$' + Math.round(v / 1e3) + 'K';
 /* ---------------- data files ---------------- */
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT + '/data', { recursive: true });
-const MIN = ALL.map(e => ({ s: e.s, n: e.name, i: e.i, c: e.c, cn: CAT_NAME[e.c], p: e.price ? +e.price.toFixed(2) : null, chg: e.chg != null ? +e.chg.toFixed(2) : null, r1: e.r1 != null ? +e.r1.toFixed(1) : null, r3: e.r3 != null ? +e.r3.toFixed(1) : null, r5: e.r5 != null ? +e.r5.toFixed(1) : null, y: e.y ? +e.y.toFixed(2) : null, f: e.f, g: e.g, ft: e.ft, pop: e.pop || undefined, sp: e.w ? e.w.slice(-52).filter((_, i) => i % 2 === 0) : [] }));
+const MIN = ALL.map(e => ({ s: e.s, n: e.name, i: e.i, c: e.c, cn: CAT_NAME[e.c], p: e.price ? +e.price.toFixed(2) : null, chg: e.chg != null ? +e.chg.toFixed(2) : null, r1: e.r1 != null ? +e.r1.toFixed(1) : null, r3: e.r3 != null ? +e.r3.toFixed(1) : null, r5: e.r5 != null ? +e.r5.toFixed(1) : null, y: e.y ? +e.y.toFixed(2) : null, f: e.f, g: e.g, ft: e.ft, a: e.aum ? Math.round(e.aum / 1e5) / 10 : undefined, er: e.er ?? undefined, pop: e.pop || undefined, sp: e.w ? e.w.slice(-52).filter((_, i) => i % 2 === 0) : [] }));
 fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, etfs: MIN }));
 
 /* ---------------- home ---------------- */
@@ -272,12 +273,14 @@ for (const e of ALL) {
     `${esc(e.name)} (${T}) is ${/^[AEIOU]/.test(cn) ? 'an' : 'a'} ${cn.toLowerCase()} ETF${e.i ? ` from ${esc(e.i)}` : ''}, listed on ${e.exch}${since ? ` and trading since ${since}` : ''}.`,
     e.r1 != null ? `Over the past year, ${T}'s share price ${e.r1 >= 0 ? 'rose' : 'fell'} ${Math.abs(e.r1).toFixed(1)}%${e.tr1 != null && e.ttm ? `, or ${pct(e.tr1)} including dividends paid` : ''}.` : `${T} has traded for less than a year, so it does not have a full 1-year return yet.`,
     e.ttm ? `It pays dividends ${e.f ? e.f.toLowerCase() : 'periodically'}, distributing ${money(e.ttm)} per share over the last 12 months for a trailing yield of ${e.y ? e.y.toFixed(2) + '%' : 'n/a'}.` : `${T} has not paid a dividend in the last 12 months.`,
+    e.aum || e.er != null ? `${e.aum ? `It holds about ${bigMoney(e.aum)} in assets` : 'It'}${e.er != null ? `${e.aum ? ' and' : ''} charges a ${(+e.er).toFixed(2)}% expense ratio` : ''}.` : '',
     e.r5 != null ? `Over five years, the price has ${e.r5 >= 0 ? 'grown' : 'declined'} about ${Math.abs(e.r5).toFixed(1)}% per year.` : '',
   ].filter(Boolean).join(' ');
   const faq = [
     [`What is ${T}'s dividend yield?`, e.y ? `${T} has a trailing 12-month dividend yield of ${e.y.toFixed(2)}%, based on ${money(e.ttm)} in distributions per share and a price of ${money(e.price)}.` : `${T} has not paid a dividend in the last 12 months.`],
     [`How often does ${T} pay dividends?`, e.f ? `${T} paid ${e.npay} distribution${e.npay === 1 ? '' : 's'} in the last 12 months, which means it pays ${e.f.toLowerCase()}.` : `${T} has not paid a distribution in the last 12 months.`],
     [`How has ${T} performed?`, e.r1 != null ? `${T}'s share price changed ${pct(e.r1)} over the past year${e.r3 != null ? ` and ${pct(e.r3)} per year over three years` : ''}.` : `${T} launched recently and does not have a full year of performance yet.`],
+    ...(e.er != null ? [[`What is ${T}'s expense ratio?`, `${T} has a net expense ratio of ${(+e.er).toFixed(2)}%, which works out to about $${(+e.er * 100).toFixed(0)} a year on a $10,000 investment.`]] : []),
     [`Who issues ${T}?`, `${T} is offered by ${esc(e.i)}${issN > 1 ? `, which has ${issN} U.S.-listed ETFs` : ''}.`],
   ];
   const ld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) },
@@ -298,7 +301,7 @@ ${sim.length ? `<div class="card" style="margin-top:22px"><h3>Similar ${cn} ETFs
 <div class="card faq" style="margin-top:22px"><h3>${T} FAQ</h3>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
 </div><div style="display:grid;gap:22px;align-content:start">
 ${e.g ? `<div class="grade"><div class="gl">${e.g}</div><div><b style="font-size:16px">Income Grade</b><p>Graded on total return, price stability and payout consistency by TopDividendETFs.</p></div></div>` : ''}
-<div class="card"><h3>Key facts</h3><div class="rows"><div><span>Price</span><b>${money(e.price)}</b></div><div><span>Dividends (12 mo)</span><b>${e.ttm ? money(e.ttm) : '—'}</b></div><div><span>Payments (12 mo)</span><b>${e.npay || 0}</b></div><div><span>Pays</span><b>${e.f || '—'}</b></div><div><span>Category</span><b>${cn}</b></div><div><span>Issuer</span><b>${esc(e.i)}</b></div><div><span>Exchange</span><b>${e.exch}</b></div>${since ? `<div><span>Trading since</span><b>${since}</b></div>` : ''}</div></div>
+<div class="card"><h3>Key facts</h3><div class="rows"><div><span>Price</span><b>${money(e.price)}</b></div>${e.aum ? `<div><span>Total assets</span><b>${bigMoney(e.aum)}</b></div>` : ''}${e.er != null ? `<div><span>Expense ratio</span><b>${(+e.er).toFixed(2)}%</b></div>` : ''}<div><span>Dividends (12 mo)</span><b>${e.ttm ? money(e.ttm) : '—'}</b></div><div><span>Payments (12 mo)</span><b>${e.npay || 0}</b></div><div><span>Pays</span><b>${e.f || '—'}</b></div><div><span>Category</span><b>${cn}</b></div><div><span>Issuer</span><b>${esc(e.i)}</b></div><div><span>Exchange</span><b>${e.exch}</b></div>${since ? `<div><span>Trading since</span><b>${since}</b></div>` : ''}</div></div>
 <a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a>
 <div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income, plus updates when funds like ${T} change their payouts.</p><form data-ml="fund"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
 <div class="card"><h3>Explore</h3><div class="rows"><div><a href="/category/${e.c}" style="color:#13804A;font-weight:700">All ${cn} ETFs →</a></div>${issSlug[e.i] ? `<div><a href="/issuer/${issSlug[e.i]}" style="color:#13804A;font-weight:700">All ${esc(e.i)} ETFs →</a></div>` : ''}<div><a href="/compare?t=${T}${sim.slice(0, 2).map(x => ',' + x.s).join('')}" style="color:#13804A;font-weight:700">Compare ${T} →</a></div></div></div>

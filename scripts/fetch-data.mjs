@@ -18,9 +18,9 @@ async function yahooCookie() {
   } catch (e) { console.log('cookie failed', e.message); }
 }
 
-async function get(url, tries = 3) {
+async function get(url, tries = 3, force = false) {
   for (let i = 0; i < tries; i++) {
-    if (Date.now() - T0 > BUDGET) return null;
+    if (!force && Date.now() - T0 > BUDGET) return null;
     try {
       const u = i % 2 ? url.replace('query1.', 'query2.') : url;
       const r = await fetch(u, { headers: YH, signal: AbortSignal.timeout(15000) });
@@ -43,38 +43,67 @@ async function universe() {
     .map(r => ({ s: r[iS], name: r[iN].trim(), exch: ex[r[iX]] || r[iX] }));
 }
 
-function summarize(daily, weekly) {
+function history(weekly) {
   const out = {};
-  if (daily) {
-    const m = daily.meta || {};
-    const c = (daily.indicators?.quote?.[0]?.close || []).filter(x => x != null);
-    out.price = m.regularMarketPrice ?? c[c.length - 1];
-    if (c.length >= 2) out.chg = (c[c.length - 1] / c[c.length - 2] - 1) * 100;
-    out.ft = m.firstTradeDate || null;
-    out.ln = m.longName || null;
+  const ts = weekly.timestamp || [];
+  const cl = weekly.indicators?.quote?.[0]?.close || [];
+  const pts = [];
+  ts.forEach((t, i) => { if (cl[i] != null) pts.push([t, +cl[i].toFixed(4)]); });
+  out.w = pts.map(p => +p[1].toFixed(2));
+  out.wts = pts.map(p => p[0]);
+  out.wt = pts.length ? [pts[0][0], pts[pts.length - 1][0]] : null;
+  const divs = Object.values(weekly.events?.dividends || {}).map(d => [d.date, d.amount]).sort((a, b) => a[0] - b[0]);
+  out.dv = divs.map(d => [d[0], +d[1].toFixed(4)]);
+  const m = weekly.meta || {};
+  if (m.firstTradeDate) out.ft = m.firstTradeDate;
+  if (m.longName) out.ln = m.longName;
+  if (m.regularMarketPrice) out.price = m.regularMarketPrice;
+  out.ht = Math.floor(Date.now() / 1000);
+  return out;
+}
+
+// returns, trailing dividends etc. from stored history + latest price
+function derive(e) {
+  const now = Date.now() / 1000;
+  const w = e.w || [], wts = e.wts || [];
+  const pts = w.map((c, i) => [wts[i] ?? ((e.wt?.[0] || 0) + i * 7 * 86400), c]);
+  const price = e.price || (pts.length ? pts[pts.length - 1][1] : null);
+  const at = sec => { let best = null; for (const p of pts) { if (p[0] <= now - sec) best = p; } return best; };
+  const y1 = at(365 * 86400), y3 = at(3 * 365 * 86400), y5 = at(5 * 365 * 86400 - 10 * 86400);
+  delete e.r1; delete e.r3; delete e.r5; delete e.tr1;
+  if (price && y1) e.r1 = (price / y1[1] - 1) * 100;
+  if (price && y3) e.r3 = (Math.pow(price / y3[1], 1 / 3) - 1) * 100;
+  if (price && y5) e.r5 = (Math.pow(price / y5[1], 1 / 5) - 1) * 100;
+  const ttm = (e.dv || []).filter(d => d[0] > now - 365 * 86400);
+  e.ttm = ttm.reduce((a, d) => a + d[1], 0);
+  e.npay = ttm.length;
+  if (price && y1) e.tr1 = ((price + e.ttm) / y1[1] - 1) * 100;
+  return e;
+}
+
+async function crumbFor() {
+  try { const r = await fetch('https://query1.finance.yahoo.com/v1/test/getcrumb', { headers: YH }); const t = (await r.text()).trim(); return r.ok && t && t.length < 40 ? t : null; } catch (e) { return null; }
+}
+
+async function quotes(syms) {
+  const crumb = await crumbFor();
+  console.log('crumb', crumb ? 'ok' : 'none');
+  const out = {};
+  if (!crumb) return out;
+  for (let i = 0; i < syms.length; i += 100) {
+    const b = syms.slice(i, i + 100);
+    const j = await get(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${b.join(',')}&crumb=${encodeURIComponent(crumb)}`, 4, true);
+    for (const q of j?.quoteResponse?.result || []) {
+      if (!q.regularMarketPrice) continue;
+      out[q.symbol] = {
+        price: q.regularMarketPrice, chg: q.regularMarketChangePercent,
+        ln: q.longName || undefined, ft: q.firstTradeDateMilliseconds ? Math.floor(q.firstTradeDateMilliseconds / 1000) : undefined,
+        aum: q.netAssets || undefined, er: q.netExpenseRatio ?? undefined, qt: Math.floor(Date.now() / 1000)
+      };
+    }
+    await sleep(250);
   }
-  if (weekly) {
-    const ts = weekly.timestamp || [];
-    const cl = weekly.indicators?.quote?.[0]?.close || [];
-    const pts = [];
-    ts.forEach((t, i) => { if (cl[i] != null) pts.push([t, +cl[i].toFixed(4)]); });
-    out.w = pts.map(p => +p[1].toFixed(2));
-    out.wt = pts.length ? [pts[0][0], pts[pts.length - 1][0]] : null;
-    const now = Date.now() / 1000;
-    const at = sec => { let best = null; for (const p of pts) { if (p[0] <= now - sec) best = p; } return best; };
-    const last = pts[pts.length - 1];
-    const y1 = at(365 * 86400), y3 = at(3 * 365 * 86400), y5 = at(5 * 365 * 86400 - 10 * 86400);
-    if (last && y1) out.r1 = (last[1] / y1[1] - 1) * 100;
-    if (last && y3) out.r3 = (Math.pow(last[1] / y3[1], 1 / 3) - 1) * 100;
-    if (last && y5) out.r5 = (Math.pow(last[1] / y5[1], 1 / 5) - 1) * 100;
-    const divs = Object.values(weekly.events?.dividends || {}).map(d => [d.date, d.amount]).sort((a, b) => a[0] - b[0]);
-    out.dv = divs.map(d => [d[0], +d[1].toFixed(4)]);
-    const ttm = divs.filter(d => d[0] > now - 365 * 86400);
-    out.ttm = ttm.reduce((a, d) => a + d[1], 0);
-    out.npay = ttm.length;
-    // total return 1y including dividends (simple)
-    if (last && y1) out.tr1 = ((last[1] + out.ttm) / y1[1] - 1) * 100;
-  }
+  console.log('quotes', Object.keys(out).length);
   return out;
 }
 
@@ -82,31 +111,42 @@ async function main() {
   const list = await universe();
   console.log('universe', list.length);
   await yahooCookie();
-  let prev = {};
+  const prev = {};
   try { for (const e of JSON.parse(fs.readFileSync('data/universe.json', 'utf8')).etfs) prev[e.s] = e; console.log('previous data', Object.keys(prev).length); } catch (e) { console.log('no previous data'); }
-  const res = [];
+
+  const Q = await quotes(list.map(e => e.s));
+
+  // refresh price history, oldest (or missing) first, inside the time budget
+  const order = [...list].sort((a, b) => (prev[a.s]?.ht || 0) - (prev[b.s]?.ht || 0));
+  const H = {};
   let i = 0;
-  const q = [...list];
+  const q = [...order];
   async function worker() {
-    while (q.length) {
+    while (q.length && Date.now() - T0 < BUDGET) {
       const e = q.shift();
-      const [d, w] = await Promise.all([
-        get(`https://query1.finance.yahoo.com/v8/finance/chart/${e.s}?range=5d&interval=1d`),
-        get(`https://query1.finance.yahoo.com/v8/finance/chart/${e.s}?range=5y&interval=1wk&events=div`)
-      ]);
-      const s = summarize(d?.chart?.result?.[0], w?.chart?.result?.[0]);
-      const p = prev[e.s];
-      // keep yesterday's numbers for anything that failed today
-      res.push(s.price ? { ...(p || {}), ...e, ...s } : (p ? { ...p, ...e } : { ...e, ...s }));
-      if (++i % 500 === 0) console.log(i, 'ok', nOk, '429s', n429, Math.round((Date.now() - T0) / 1000) + 's');
+      const w = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${e.s}?range=5y&interval=1wk&events=div`);
+      const r = w?.chart?.result?.[0];
+      if (r) H[e.s] = history(r);
+      if (++i % 250 === 0) console.log('history', i, 'ok', Object.keys(H).length, '429s', n429, Math.round((Date.now() - T0) / 1000) + 's');
     }
   }
-  await Promise.all(Array.from({ length: 8 }, worker));
+  await Promise.all(Array.from({ length: +process.env.WORKERS || 6 }, worker));
+  console.log('history refreshed', Object.keys(H).length, 'of', list.length);
+
+  const res = list.map(e => {
+    const p = prev[e.s] || {};
+    const x = { ...p, ...e, ...(H[e.s] || {}) };
+    const qq = Q[e.s];
+    if (qq) for (const [k, v] of Object.entries(qq)) if (v !== undefined) x[k] = v;
+    else if (H[e.s] && !qq) { /* chart meta price already applied */ }
+    return derive(x);
+  });
   res.sort((a, b) => a.s.localeCompare(b.s));
+  const priced = res.filter(r => r.price).length;
+  console.log('with price', priced, 'quotes', Object.keys(Q).length, 'history', Object.keys(H).length, '429s', n429);
+  if (priced < list.length * 0.5) { console.log('too little data, failing so the live site is kept'); process.exit(1); }
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync('data/universe.json', JSON.stringify({ updated: new Date().toISOString(), etfs: res }));
-  console.log('with price', res.filter(r => r.price).length, 'ok', nOk, '429s', n429);
-  if (res.filter(r => r.price).length < list.length * 0.5) { console.log('too little data, failing so the live site is kept'); process.exit(1); }
   try {
     const idx = await (await fetch('https://topdividendetfs.com/data/search-index.json', { headers: UA })).json();
     const g = {}; idx.filter(x => x.t === 'e' && x.g).forEach(x => g[x.s] = x.g);
