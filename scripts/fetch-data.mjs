@@ -107,7 +107,54 @@ async function quotes(syms) {
   return out;
 }
 
+// CI mode: GitHub's runners get blocked by Yahoo, so the daily data is produced
+// elsewhere and published as a gzipped JSON file. DATA_URL points at it.
+async function fromUrl(url) {
+  const zlib = await import('node:zlib');
+  const r = await fetch(url, { headers: UA, redirect: 'follow' });
+  if (!r.ok) throw new Error('data download ' + r.status);
+  const buf = Buffer.from(await r.arrayBuffer());
+  const txt = (buf[0] === 0x1f && buf[1] === 0x8b) ? zlib.gunzipSync(buf).toString('utf8') : buf.toString('utf8');
+  const d = JSON.parse(txt);
+  if (!d.etfs || d.etfs.length < 3000) throw new Error('data file looks incomplete');
+  const ageH = (Date.now() - Date.parse(d.updated)) / 3600000;
+  console.log('downloaded', d.etfs.length, 'ETFs, updated', d.updated, '(' + ageH.toFixed(1) + 'h old)');
+  // refresh trailing stats against today's clock
+  d.etfs = d.etfs.map(derive);
+  fs.mkdirSync('data', { recursive: true });
+  fs.writeFileSync('data/universe.json', JSON.stringify(d));
+}
+
+async function grades() {
+  try {
+    const idx = await (await fetch('https://topdividendetfs.com/data/search-index.json', { headers: UA })).json();
+    const g = {}; idx.filter(x => x.t === 'e' && x.g).forEach(x => g[x.s] = x.g);
+    fs.mkdirSync('data', { recursive: true });
+    fs.writeFileSync('data/grades.json', JSON.stringify(g)); console.log('grades', Object.keys(g).length);
+  } catch (e) { console.log('grades failed', e.message); }
+}
+
 async function main() {
+  if (process.env.DATA_POINTER || process.env.DATA_URL) {
+    try {
+      let url = process.env.DATA_URL;
+      if (process.env.DATA_POINTER) {
+        // a tiny public sheet holds the Drive file id of the latest data file
+        const csv = await (await fetch(`https://docs.google.com/spreadsheets/d/${process.env.DATA_POINTER}/gviz/tq?tqx=out:csv`, { headers: UA })).text();
+        const id = csv.split('\n')[1]?.split(',')[0]?.replace(/"/g, '').trim();
+        if (!id) throw new Error('no file id in pointer sheet');
+        url = `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`;
+      }
+      await fromUrl(url);
+    }
+    catch (e) {
+      console.log('download failed:', e.message);
+      if (!fs.existsSync('data/universe.json')) process.exit(1);
+      console.log('using cached data');
+    }
+    await grades();
+    return;
+  }
   const list = await universe();
   console.log('universe', list.length);
   await yahooCookie();
@@ -147,10 +194,7 @@ async function main() {
   if (priced < list.length * 0.5) { console.log('too little data, failing so the live site is kept'); process.exit(1); }
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync('data/universe.json', JSON.stringify({ updated: new Date().toISOString(), etfs: res }));
-  try {
-    const idx = await (await fetch('https://topdividendetfs.com/data/search-index.json', { headers: UA })).json();
-    const g = {}; idx.filter(x => x.t === 'e' && x.g).forEach(x => g[x.s] = x.g);
-    fs.writeFileSync('data/grades.json', JSON.stringify(g)); console.log('grades', Object.keys(g).length);
-  } catch (e) { console.log('grades failed', e.message); }
+  if (process.env.GZ_OUT) { const zlib = await import('node:zlib'); fs.writeFileSync(process.env.GZ_OUT, zlib.gzipSync(fs.readFileSync('data/universe.json'), { level: 9 })); console.log('wrote', process.env.GZ_OUT); }
+  await grades();
 }
 main();
