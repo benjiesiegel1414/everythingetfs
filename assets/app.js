@@ -31,7 +31,8 @@
     inp.addEventListener('focus', load);
     inp.addEventListener('input', async () => {
       const d = await load(); items = rank(d.etfs, inp.value); idx = -1;
-      box.innerHTML = items.map(e => `<a href="/etf/${e.s.toLowerCase()}"><b>${e.s}</b><span>${e.n}</span></a>`).join('');
+      const pre = inp.dataset.search === 'value' ? '/value/' : '/etf/';
+      box.innerHTML = items.map(e => `<a href="${pre}${e.s.toLowerCase()}"><b>${e.s}</b><span>${e.n}</span></a>`).join('');
       box.style.display = items.length ? 'block' : 'none';
     });
     inp.addEventListener('keydown', ev => {
@@ -253,4 +254,40 @@
   /* ---------- globe ---------- */
   const g = document.getElementById('globe');
   if (g && window.Globe) Globe(g, { color: '#0F1A14', color2: '#13804A' });
+
+  /* ---------- Value chart hover + forecast calculator ---------- */
+  $$('[data-vc]').forEach(box => {
+    const d = JSON.parse(box.dataset.vc); const svg = box.querySelector('svg'); const tip = box.querySelector('.vtip'); const ln = box.querySelector('.vln');
+    const W = 800, n = d.t.length;
+    function at(x) { const r = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(n - 1, Math.round((x - r.left) / r.width * (n - 1)))); return i; }
+    function show(ev) {
+      const x = ev.touches ? ev.touches[0].clientX : ev.clientX; const i = at(x); const r = svg.getBoundingClientRect();
+      const px = i / (n - 1) * r.width; ln.style.left = px + 'px'; ln.style.display = 'block';
+      const dt = new Date(d.t[i] * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+      const gap = (d.p[i] / d.f[i] - 1) * 100;
+      tip.innerHTML = `<b>${dt}</b><span><i style="background:#0F1A14"></i>Price $${d.p[i].toFixed(2)}</span><span><i style="background:#13804A"></i>Fair value $${d.f[i].toFixed(2)}</span><em class="${gap >= 0 ? 'dn' : 'up'}">${Math.abs(gap).toFixed(1)}% ${gap >= 0 ? 'above' : 'below'} fair value</em>`;
+      tip.style.display = 'block'; tip.style.left = Math.min(Math.max(px - 90, 0), r.width - 190) + 'px';
+    }
+    svg.addEventListener('mousemove', show); svg.addEventListener('touchmove', show, { passive: true }); svg.addEventListener('touchstart', show, { passive: true });
+    svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; ln.style.display = 'none'; });
+  });
+  const vfc = $('#vfc');
+  if (vfc) {
+    const D = JSON.parse(vfc.dataset.f); const g = $('#vfg'), yrs = $('#vfy'), rv = $('#vfr'), amt = $('#vfa');
+    function calc() {
+      const G = +g.value / 100, Y = +yrs.value, A = +amt.value || 10000;
+      $('#vfgv').textContent = (+g.value).toFixed(1) + '% / yr'; $('#vfyv').textContent = Y + (Y === 1 ? ' year' : ' years');
+      // value grows at G; optionally the price drifts back to the fair value line over the period
+      const rev = rv.checked ? D.fv / D.p : 1;
+      const end = A * Math.pow(1 + G, Y) * rev;
+      const ann = (Math.pow(end / A, 1 / Y) - 1) * 100;
+      $('#vfo').innerHTML = `<div><small>Estimated value</small><b>$${Math.round(end).toLocaleString()}</b></div><div><small>Implied return / yr</small><b class="${ann >= 0 ? 'up' : 'dn'}">${ann >= 0 ? '+' : ''}${ann.toFixed(1)}%</b></div><div><small>Gain</small><b class="${end >= A ? 'up' : 'dn'}">${end >= A ? '+' : '-'}$${Math.abs(Math.round(end - A)).toLocaleString()}</b></div>`;
+      const pts = []; for (let i = 0; i <= Y * 4; i++) { const t = i / 4; pts.push(A * Math.pow(1 + G, t) * Math.pow(rev, t / Y)); }
+      const mx = Math.max(...pts, A) * 1.05, mn = Math.min(...pts, A) * 0.95;
+      const path = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1) * 600).toFixed(1)},${(180 - (v - mn) / (mx - mn) * 170).toFixed(1)}`).join('');
+      $('#vfc svg').innerHTML = `<line x1="0" x2="600" y1="${(180 - (A - mn) / (mx - mn) * 170).toFixed(1)}" y2="${(180 - (A - mn) / (mx - mn) * 170).toFixed(1)}" stroke="#DDE5E0" stroke-dasharray="4 4"/><path d="${path}" fill="none" stroke="#13804A" stroke-width="2.5" stroke-linecap="round"/>`;
+    }
+    [g, yrs, rv, amt].forEach(x => x.addEventListener('input', calc)); calc();
+    $$('[data-g]').forEach(b => b.addEventListener('click', () => { g.value = b.dataset.g; calc(); }));
+  }
 })();
