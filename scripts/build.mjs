@@ -136,10 +136,10 @@ const ICON = {
   book: '<path d="M4 5.5C6 4 9 4 12 6c3-2 6-2 8-.5V19c-2-1.5-5-1.5-8 .5-3-2-6-2-8-.5z"/><path d="M12 6v13.5"/>',
 };
 const SVG_S = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-function head({ title, desc, canon, extra = '', ld = '' }) {
+function head({ title, desc, canon, extra = '', ld = '', img = '/assets/og.jpg' }) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${canon}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="EverythingETFs"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${canon}"><meta property="og:image" content="${SITE}/assets/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="EverythingETFs"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${canon}"><meta property="og:image" content="${SITE}${img}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#E9F7EF">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=${UPDATED.getTime()}">
@@ -160,7 +160,7 @@ function foot() {
 <div class="fcol"><div><a class="logo" href="/"><i></i>everythingetfs</a><p>The encyclopedia for every U.S.-listed exchange-traded fund. ${N.toLocaleString()} ETFs, updated daily.</p></div>
 <div><h5>Explore</h5><a href="/etfs">ETF Directory</a><a href="/categories">Categories</a><a href="/issuers">Issuers</a><a href="/new-etfs">New ETFs</a><a href="/compare">Compare ETFs</a></div>
 <div><h5>Categories</h5>${topCats}</div><div><h5>Issuers</h5>${topIss}</div>
-<div><h5>Company</h5><a href="/top-rated">Top-rated ETFs</a><a href="/methodology">Grading methodology</a><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
+<div><h5>Company</h5><a href="/top-rated">Top-rated ETFs</a><a href="/dividend-aristocrats">Dividend Aristocrats</a><a href="/dividend-kings">Dividend Kings</a><a href="/methodology">Grading methodology</a><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
 <div class="legal">© ${new Date().getFullYear()} EverythingETFs.com · Data updated ${UPD}. Prices and dividends are from public market data and may be delayed or inaccurate. Yields shown are trailing 12-month distributions divided by price. For educational purposes only. Nothing here is financial advice or a recommendation to buy or sell any security.</div></div></footer>
 <script src="/assets/globe.js" defer></script><script src="/assets/app.js?v=${UPDATED.getTime()}" defer></script></body></html>`;
 }
@@ -176,6 +176,13 @@ function tile(e) {
 function li(e, val) { return `<a href="/etf/${e.s.toLowerCase()}"><span class="lg">${e.s}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em class="${val[1]}">${val[0]}</em></a>`; }
 
 const bigMoney = v => v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : '$' + Math.round(v / 1e3) + 'K';
+
+
+/* ---------------- house ads: TopDividendETFsPRO (until a sponsor books the site) ---------------- */
+const PRO_URL = 'https://topdividendetfspro.com/';
+const proAd = (kind, extraStyle = '') => kind === 'h'
+  ? `<a class="pro pro-h" href="${PRO_URL}" target="_blank" rel="noopener" style="${extraStyle}"><span class="pl">From our network</span><div class="pt"><b>TopDividendETFs<em>PRO</em></b><p>Live yields, price decay, grades and total returns for every major income ETF, in one screener.</p></div><span class="pc">Try PRO →</span></a>`
+  : `<a class="pro pro-s" href="${PRO_URL}" target="_blank" rel="noopener"><span class="pl">From our network</span><b>TopDividendETFs<em>PRO</em></b><p>The income ETF screener built for dividend investors: live yields, price decay, ratings and total returns.</p><ul><li>Filter by yield, decay and rating</li><li>Weekly and monthly payers</li><li>Lifetime access available</li></ul><span class="pc">See PRO →</span></a>`;
 
 /* ---------------- grade card ---------------- */
 const PNAME = Object.fromEntries(PILLARS);
@@ -209,6 +216,86 @@ function gradeCard(e) {
 <div class="gft"><span>Graded ${GRADED_ON} · updated weekly · ${x.style === 'income' ? 'income' : 'growth'} weighting</span><a class="gm" href="/methodology">How we grade →</a></div></div>`;
 }
 
+
+/* ---------------- live ranking posts (dynamic lists, rebuilt with every data refresh) ---------------- */
+const fmK = v => '$' + Math.round(v).toLocaleString('en-US');
+const noLev = e => e.c !== 'leveraged' && !/2x|3x|1\.5x|1\.25x|-1x|inverse|ultrapro|ultrashort|bull|bear/i.test(e.name);
+const big = e => (e.aum || 0) >= 1e8;
+const tkCell = e => `<td style="text-align:left"><a href="/etf/${e.s.toLowerCase()}" class="tkc"><b>$${e.s}</b><small>${esc(e.name)}</small></a></td>`;
+const grCell = e => `<td>${e.g ? `<span class="hgr ${gcl(e.g)}" style="margin:0;height:28px;min-width:38px;font-size:14px">${e.g}</span>` : '<span style="color:#8A948E">NR</span>'}</td>`;
+const STOCKC = ['core', 'growth', 'value', 'dividend', 'tech-ai', 'sector', 'small-mid'];
+const LISTS = [
+  { slug: 'best-performing-etfs-of-all-time', tag: 'Live ranking', title: 'The Best Performing ETFs of All Time, Ranked',
+    desc: 'Every U.S. ETF with 10+ years of history, ranked by yearly total return since launch, dividends reinvested. Updated every day.',
+    pick: () => ALL.filter(e => e.mx && e.mx.y >= 10 && noLev(e) && e.c !== 'crypto' && big(e)).sort((a, b) => b.mx.ann - a.mx.ann).slice(0, 30),
+    cols: ['Total return / yr since launch', '$10K at launch is now', 'Years'], row: e => [`<b class="up">${e.mx.ann.toFixed(1)}%</b>`, fmK(10000 * (1 + e.mx.cum / 100)), e.mx.y.toFixed(0)],
+    intro: n => `<p class="lead">These are the ${n} best-performing ETFs in America over their whole lives, ranked by how much they returned per year from launch day until today, with every dividend reinvested. Only funds with at least 10 years of history made the cut, so no lucky one-year wonders.</p><p>I love this kind of list because it cuts through the noise. Anyone can look smart over 12 months. Ten-plus years of compounding is where you find out what actually works.</p>`,
+    how: 'Funds with at least 10 years of price history and $100 million or more in assets. Leveraged, inverse and crypto funds are excluded. Total return includes reinvested distributions and is measured from each fund’s first monthly close in our data.' },
+  { slug: 'best-performing-dividend-etfs-of-all-time', tag: 'Live ranking', title: 'The Best Performing Dividend ETFs of All Time',
+    desc: 'Dividend ETFs with 10+ years of history, ranked by total return since launch with dividends reinvested. See what $10,000 became.',
+    pick: () => ALL.filter(e => e.mx && e.mx.y >= 10 && noLev(e) && (e.c === 'dividend' || (e.y >= 2 && ['value', 'core', 'international', 'sector'].includes(e.c) && /dividend|income|yield/i.test(e.name))) && big(e)).sort((a, b) => b.mx.ann - a.mx.ann).slice(0, 25),
+    cols: ['Total return / yr since launch', '$10K at launch is now', 'Yield today', 'Years'], row: e => [`<b class="up">${e.mx.ann.toFixed(1)}%</b>`, fmK(10000 * (1 + e.mx.cum / 100)), e.y ? e.y.toFixed(2) + '%' : '—', e.mx.y.toFixed(0)],
+    intro: n => `<p class="lead">If you want income <i>and</i> growth, this is the list. These ${n} dividend ETFs have the best yearly total returns since launch, dividends reinvested, out of every dividend fund with 10+ years of history.</p><p>Notice something: the winners usually aren't the highest yielders. The funds that compound best tend to own companies that keep raising their payouts, not the ones paying out everything today. That's been true in my own portfolio too.</p>`,
+    how: 'Dividend-focused ETFs with at least 10 years of history and $100 million or more in assets, ranked by annualized total return since launch with distributions reinvested.' },
+  { slug: 'best-performing-growth-etfs-of-all-time', tag: 'Live ranking', title: 'The Best Performing Growth ETFs of All Time',
+    desc: 'Growth, tech and AI ETFs with 10+ years of history, ranked by total return per year since launch. What $10,000 turned into.',
+    pick: () => ALL.filter(e => e.mx && e.mx.y >= 10 && noLev(e) && ['growth', 'tech-ai'].includes(e.c) && big(e)).sort((a, b) => b.mx.ann - a.mx.ann).slice(0, 25),
+    cols: ['Total return / yr since launch', '$10K at launch is now', 'Fee', 'Years'], row: e => [`<b class="up">${e.mx.ann.toFixed(1)}%</b>`, fmK(10000 * (1 + e.mx.cum / 100)), e.er != null ? (+e.er).toFixed(2) + '%' : '—', e.mx.y.toFixed(0)],
+    intro: n => `<p class="lead">These are the ${n} growth, tech and AI ETFs that have compounded the fastest over their entire history, with at least a decade of track record each.</p><p>Growth funds are where the biggest long-term numbers live, and also the biggest drops along the way. Before you buy one, open its page and check the "Risk and downside protection" part of its grade. It tells you how hard it fell when the market did.</p>`,
+    how: 'Growth and technology ETFs with at least 10 years of history and $100 million or more in assets, ranked by annualized total return since launch.' },
+  { slug: 'etfs-that-beat-the-sp-500', tag: 'Live ranking', title: 'Only a Handful of ETFs Beat the S&P 500 Over 5 Years. Here They Are.',
+    desc: 'Every U.S. ETF that beat the S&P 500 (VOO) on total return over the last 5 years, ranked by how much it won by each year.',
+    pick: () => ALL.filter(e => e.eg && e.eg.win >= 4.75 && e.eg.ex > 0 && STOCKC.includes(e.c) && e.eg.bench === 'VOO' && noLev(e) && big(e)).sort((a, b) => b.eg.ex - a.eg.ex).slice(0, 40),
+    cols: ['Beat VOO by (per yr)', 'Total return / yr', 'Category'], row: e => [`<b class="up">+${e.eg.ex.toFixed(1)} pts</b>`, e.eg.tr.toFixed(1) + '%', CAT_NAME[e.c]],
+    intro: n => { const all = ALL.filter(x => x.eg && x.eg.win >= 4.75 && STOCKC.includes(x.c) && x.eg.bench === 'VOO' && noLev(x) && big(x)); const won = all.filter(x => x.eg.ex > 0).length; return `<p class="lead">Out of ${all.length.toLocaleString()} U.S. stock ETFs with five years of history and $100 million+ in assets, only <b>${won}</b> beat the S&amp;P 500 on total return over the last five years. That's ${Math.round(won / all.length * 100)}%. Here are the top ${n}, ranked by how much they won by each year.</p><p>This is why I always tell beginners to start with a cheap S&amp;P 500 fund. Beating it is genuinely hard, even for professionals. The funds below pulled it off, and it's worth understanding how.</p>`; },
+    how: 'U.S. stock ETFs (dividend, growth, value, core, sector, tech and small/mid cap; benchmark VOO) with at least 4.75 years of history and $100 million+ in assets. We compare annualized 5-year total return, dividends reinvested, with VOO over the exact same weeks.' },
+  { slug: 'high-yield-etfs-that-kept-their-value', tag: 'Live ranking', title: 'High-Yield ETFs That Pay 6%+ and Did NOT Lose Value',
+    desc: 'ETFs yielding 6% or more whose share price is flat or up over 3+ years. The rare high yielders without price decay.',
+    pick: () => ALL.filter(e => e.y >= 6 && e.y < 60 && e.eg && e.eg.win >= 2.75 && e.eg.pr >= 0 && noLev(e) && big(e)).sort((a, b) => b.y - a.y).slice(0, 30),
+    cols: ['Yield (TTM)', 'Price change / yr', 'Total return / yr', 'Pays'], row: e => [`<b class="up">${e.y.toFixed(2)}%</b>`, pct(e.eg.pr), e.eg.tr.toFixed(1) + '%', e.f || '—'],
+    intro: n => `<p class="lead">Most funds paying 6% or more slowly shrink. The checks come in while the share price bleeds out. These ${n} are the exceptions: big yields <i>and</i> a share price that has held up or grown over at least three years.</p><p>Price decay is the number one trap I see new income investors fall into. I learned it the expensive way. This list exists so you don't have to.</p>`,
+    how: 'ETFs with a trailing 12-month yield of 6% or more, at least 2.75 years of history, $100 million+ in assets and a share price that is flat or higher (annualized) over the measured window.' },
+  { slug: 'best-covered-call-etfs-by-total-return', tag: 'Live ranking', title: 'The Best Covered Call ETFs, Ranked by What They Actually Returned',
+    desc: 'Covered call and option income ETFs ranked by total return with distributions reinvested, not by yield. The real scoreboard.',
+    pick: () => ALL.filter(e => e.c === 'option-income' && e.eg && e.eg.win >= 1.9 && noLev(e) && big(e)).sort((a, b) => b.eg.tr - a.eg.tr).slice(0, 25),
+    cols: ['Total return / yr', 'Yield (TTM)', 'Price change / yr', 'Years measured'], row: e => [`<b class="${e.eg.tr >= 0 ? 'up' : 'dn'}">${e.eg.tr.toFixed(1)}%</b>`, e.y ? e.y.toFixed(1) + '%' : '—', pct(e.eg.pr), e.eg.win.toFixed(1)],
+    intro: n => `<p class="lead">Covered call ETFs are usually ranked by yield. That's the wrong scoreboard. These ${n} are ranked by total return, payouts reinvested, which is what actually ended up in investors' accounts.</p><p>A fund paying 30% that lost 25% of its price didn't really pay you 30%. When you sort by total return, the leaderboard looks very different.</p>`,
+    how: 'Covered call and option income ETFs with at least about 2 years of history and $100 million+ in assets, ranked by annualized total return with distributions reinvested.' },
+  { slug: 'what-10000-in-these-etfs-became', tag: 'Live ranking', title: 'What $10,000 Invested at Launch in These ETFs Is Worth Today',
+    desc: 'The ETFs that turned $10,000 into the most money since launch, with 15+ years of history. Dividends reinvested, updated daily.',
+    pick: () => ALL.filter(e => e.mx && e.mx.y >= 15 && noLev(e) && e.c !== 'crypto' && big(e)).sort((a, b) => b.mx.cum - a.mx.cum).slice(0, 30),
+    cols: ['$10K at launch is now', 'Launched', 'Total return / yr'], row: e => [`<b class="up">${fmK(10000 * (1 + e.mx.cum / 100))}</b>`, new Date(e.mx.s * 1000).getUTCFullYear(), e.mx.ann.toFixed(1) + '%'],
+    intro: n => `<p class="lead">Ten thousand dollars. One purchase. Then nothing but time and reinvested dividends. These are the ${n} ETFs that turned $10,000 at launch into the most money, among funds with at least 15 years of history.</p><p>This is the most powerful idea in investing, and the most boring: buy something good and let it sit. Every number below is what patience looks like.</p>`,
+    how: 'ETFs with at least 15 years of history and $100 million+ in assets, ranked by cumulative total return since launch with distributions reinvested. Leveraged, inverse and crypto funds are excluded.' },
+  { slug: 'best-dividend-growth-etfs', tag: 'Live ranking', title: 'The ETFs Raising Their Dividends the Fastest',
+    desc: 'ETFs ranked by how fast their payouts grew each year over the last 5 years, with no payout cuts. Your future paycheck, ranked.',
+    pick: () => ALL.filter(e => e.eg && e.eg.dg != null && e.eg.cuts === 0 && e.eg.win >= 4.75 && e.y >= 1.5 && (e.npay || 0) >= 4 && (e.c === 'dividend' || /dividend/i.test(e.name)) && !/income|premium|option|buywrite|covered|bond|high yield|credit/i.test(e.name) && e.eg.dg < 30 && noLev(e) && big(e)).sort((a, b) => b.eg.dg - a.eg.dg).slice(0, 30),
+    cols: ['Payout growth / yr', 'Yield (TTM)', 'Total return / yr'], row: e => [`<b class="up">+${e.eg.dg.toFixed(1)}%</b>`, e.y.toFixed(2) + '%', e.eg.tr.toFixed(1) + '%'],
+    intro: n => `<p class="lead">A 2% yield that grows 12% a year pays more than a 5% yield in about a decade. These ${n} ETFs grew their payouts the fastest over recent years, with zero cuts along the way.</p><p>Dividend growth is the part of income investing that changed my life the most. Your yield on what you originally paid keeps climbing every year without you adding a dollar.</p>`,
+    how: 'Dividend stock ETFs with 5 years of history, at least quarterly payouts, a yield of at least 1.5%, $100 million+ in assets and no year-over-year payout drop of 20% or more, ranked by compound annual growth of full calendar-year payouts.' },
+  { slug: 'best-monthly-dividend-etfs', tag: 'Live ranking', title: 'The Best Monthly Dividend ETFs, Ranked by Our Grade',
+    desc: 'ETFs that pay every month with a 4%+ yield, ranked by the EverythingETFs Grade: returns, income quality, risk, cost and more.',
+    pick: () => ALL.filter(e => e.f === 'Monthly' && e.y >= 4 && e.y < 60 && e.g && noLev(e) && big(e)).sort((a, b) => b.sc - a.sc).slice(0, 30),
+    cols: ['Score', 'Yield (TTM)', 'Category'], row: e => [`<b>${e.sc.toFixed(0)}</b>`, e.y.toFixed(2) + '%', CAT_NAME[e.c]],
+    intro: n => `<p class="lead">Getting paid every month is one of the best feelings in investing. Your income finally lines up with your bills. These are the ${n} best monthly payers yielding 4% or more, ranked not by yield but by our full grade.</p><p>The grade weighs total return, price decay, payout growth, risk, fees, taxes and liquidity, so a fund can't top this list on a flashy yield alone.</p>`,
+    how: 'ETFs paying monthly with a trailing yield of 4% or more and $100 million+ in assets, ranked by EverythingETFs Grade score.' },
+];
+for (const L of LISTS) {
+  const a = L.pick();
+  L.count = a.length;
+  L.top = a[0];
+  const table = `<div class="tbw"><table class="t lt"><thead><tr><th style="text-align:left">#</th><th style="text-align:left">ETF</th>${L.cols.map(c => `<th>${c}</th>`).join('')}<th>Grade</th></tr></thead><tbody>${a.map((e, i) => `<tr><td style="text-align:left;color:#8A948E">${i + 1}</td>${tkCell(e)}${L.row(e).map(v => `<td>${v}</td>`).join('')}${grCell(e)}</tr>`).join('')}</tbody></table></div>`;
+  const top3 = a.slice(0, 3).map((e, i) => `<a class="t3" href="/etf/${e.s.toLowerCase()}"><span>#${i + 1}</span><b>$${e.s}</b><small>${esc(e.name)}</small><em>${L.row(e)[0].replace(/<[^>]+>/g, '')}</em></a>`).join('');
+  L.html = `<div class="live"><i></i>Live list · updated ${UPD}</div>${L.intro(a.length)}<div class="t3w">${top3}</div><h2>The full ranking</h2>${table}
+<h2>How we built this list</h2><p>${L.how} Data refreshes every trading day, so this page always shows the current ranking. Click any fund to see its full page, dividend history and <a href="/methodology">EverythingETFs Grade</a>.</p>
+<div class="next"><b>Go deeper:</b> see the <a href="/top-rated">top-rated ETFs in every category</a>, or line up your favorites in the <a href="/compare">compare tool</a>.</div>
+<p style="color:#8A948E;font-size:13px">Past performance does not guarantee future results. Rankings are generated from public market data and our own calculations, for education only. Not financial advice.</p>`;
+  L.date = '2026-12-08'; L.img = `/assets/blog/${L.slug}.jpg`; L.live = true;
+}
+
+const DAILY = POSTS.slice();
+POSTS = [...LISTS.map(L => ({ slug: L.slug, title: L.title, desc: L.desc, date: L.date, tag: L.tag, html: L.html, img: L.img, live: true })), ...POSTS];
+
 /* ---------------- data files ---------------- */
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT + '/data', { recursive: true });
@@ -237,9 +324,10 @@ fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, e
 <div class="bar" style="margin-top:30px"><div><b>Run an ETF? Sponsor EverythingETFs</b><p>One exclusive partner across every page of the site.</p></div><a class="k" href="/advertise">See sponsorship</a></div>
 <div class="stats"><div><b>${N.toLocaleString()}</b><span>U.S. ETFs tracked</span></div><div><b>${ISS_LIST.length}+</b><span>issuers covered</span></div><div><b>${CAT_ORDER.length}</b><span>categories to browse</span></div></div>
 <div class="beg"><div class="begl"><span class="gt">New to ETFs?</span><h2>Start here. No finance degree needed.</h2><p>I started investing with no background at all. These short guides are the ones I wish I'd had: what an ETF is, where to buy one, and how to put your first dollars to work.</p><a class="k" href="/guides">Browse all guides</a></div><ol class="begs">${GUIDES.filter(g => g.section === 'Start here').slice(0, 4).map((g, i) => `<li><a href="/guides/${g.slug}"><i>${i + 1}</i><b>${esc(g.title.split(':')[0])}</b><em>${readMin(g.html)} min</em></a></li>`).join('')}</ol></div>
-${POSTS.length ? `<div class="sec"><div class="sh"><h2>Today's ETF breakdown</h2><p>One fund a day, explained like a friend would.</p></div><a class="card blead" href="/blog/${POSTS[0].slug}"><span class="gt">${esc(POSTS[0].tag || 'ETF of the Day')} · ${pDate(POSTS[0].date)}</span><h2>${esc(POSTS[0].title)}</h2><p>${esc(POSTS[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read today's post →</span></a><p style="text-align:center;margin-top:18px"><a class="b2" href="/blog">See every post →</a></p></div>` : ''}
+${DAILY.length ? `<div class="sec"><div class="sh"><h2>Today's ETF breakdown</h2><p>One fund a day, explained like a friend would.</p></div><a class="card blead" href="/blog/${DAILY[0].slug}"><span class="gt">${esc(DAILY[0].tag || 'ETF of the Day')} · ${pDate(DAILY[0].date)}</span><h2>${esc(DAILY[0].title)}</h2><p>${esc(DAILY[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read today's post →</span></a><p style="text-align:center;margin-top:18px"><a class="b2" href="/blog">See every post →</a></p></div>
+<div class="sec"><div class="sh"><h2>Live ETF rankings</h2><p>Updated every trading day from real data.</p></div><div class="lrg">${LISTS.slice(0, 6).map(L => `<a href="/blog/${L.slug}" style="background-image:url(${L.img})"><span>Live list</span><b>${esc(L.title)}</b></a>`).join('')}</div></div>` : ''}
 <div class="sec"><div class="sh"><h2>Most popular right now</h2><p>Live prices, yields and 1-year returns.</p></div><div class="tiles">${tiles}</div></div>
-<a class="ad h" href="/advertise"><span>Advertise your ETF here</span><b>Become the exclusive sponsor of EverythingETFs →</b></a>
+${proAd('h')}
 <div class="sec"><div class="three">
 <div class="card"><div class="sh2"><h2 style="font-size:20px">Highest yields</h2><a href="/category/option-income">See all</a></div><div class="lst">${hy.map(e => li(e, [e.y.toFixed(1) + '%', 'up'])).join('')}</div></div>
 <div class="card"><div class="sh2"><h2 style="font-size:20px">Top 1-year returns</h2><a href="/etfs?sort=r1">See all</a></div><div class="lst">${gain.map(e => li(e, [pct(e.r1), cls(e.r1)])).join('')}</div></div>
@@ -263,12 +351,12 @@ ${cat || iss ? '' : `<div class="fb"><h4>Category</h4><select id="fcat">${catOpt
 <div class="fb"><h4>Pays dividends</h4>${['Weekly', 'Monthly', 'Quarterly', 'Annually'].map(f => `<label><input type="checkbox" data-f="${f}">${f}</label>`).join('')}</div>
 <div class="fb"><h4>Minimum yield</h4><select id="fym"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option><option>12</option></select></div>
 <div class="fb"><h4>Graded ETFs</h4><label><input type="checkbox" id="fgr">Only show graded funds</label></div>
-<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a></div>
+${proAd('s')}</div>
 <div><div class="card" id="dir" data-cat="${cat}" data-iss="${esc(iss)}" style="padding:10px 18px"><div class="tbar"><b id="dcount">${ssr.length.toLocaleString()} ETFs</b><div class="seg"><button data-s="pop" class="on">Popular</button><button data-s="sc">Top rated</button><button data-s="y">Highest yield</button><button data-s="r1">Best 1-yr</button><button data-s="chg">Today</button><button data-s="ft">Newest</button><button data-s="s">A–Z</button></div></div>
 <div class="tbw"><table class="t"><thead><tr><th>ETF</th><th class="hm" style="text-align:left">Category</th><th>Grade</th><th>Price</th><th class="hm">Today</th><th>1-Year</th><th>Yield</th><th class="hm">Trend</th></tr></thead><tbody id="dbody">${ssr.slice(0, 50).map(e => `<tr><td><div class="tk"><span class="lg">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${esc(e.name)}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${CAT_NAME[e.c]}</td><td>${e.g ? `<span class="gr ${gcls(e.g)}">${e.g}</span>` : '—'}</td><td>${money(e.price)}</td><td class="hm ${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${spark(e.w ? e.w.slice(-52) : null, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td></tr>`).join('')}</tbody></table></div>
 <div class="pg" id="dpg"></div></div>
 <noscript><p style="padding:20px">Full list: ${ssr.map(e => `<a href="/etf/${e.s.toLowerCase()}">${e.s}</a>`).join(', ')}</p></noscript>
-<a class="ad h" href="/advertise" style="margin-top:22px"><span>Advertise your ETF here</span><b>Become the exclusive sponsor →</b></a></div></div></div>`));
+${proAd('h', 'margin-top:22px')}</div></div></div>`));
 }
 const popSort = a => [...a].sort((x, y) => (y.pop || 0) - (x.pop || 0) || (y.g ? 1 : 0) - (x.g ? 1 : 0) || x.s.localeCompare(y.s));
 dirPage('etfs/index.html', { title: `ETF Directory: All ${N.toLocaleString()} U.S. ETFs`, desc: `Browse, filter and sort all ${N.toLocaleString()} U.S.-listed ETFs by category, yield, returns and payout frequency.`, h1: 'The ETF Directory', lede: `${N.toLocaleString()} U.S.-listed ETFs. Filter, sort and compare every one.`, crumb: '<a href="/">Home</a> › Directory', ssr: popSort(ALL) });
@@ -424,7 +512,7 @@ ${sim.length ? `<div class="card" style="margin-top:22px"><h3>Similar ${cn} ETFs
 <div class="card faq" style="margin-top:22px"><h3>${T} FAQ</h3>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
 </div><div style="display:grid;gap:22px;align-content:start">
 <div class="card"><h3>Key facts</h3><div class="rows"><div><span>Price</span><b>${money(e.price)}</b></div>${e.aum ? `<div><span>Total assets</span><b>${bigMoney(e.aum)}</b></div>` : ''}${e.er != null ? `<div><span>Expense ratio</span><b>${(+e.er).toFixed(2)}%</b></div>` : ''}<div><span>Dividends (12 mo)</span><b>${e.ttm ? money(e.ttm) : '—'}</b></div>${e.tg ? `<div><span>TopDividendETFs income grade</span><b><a href="https://topdividendetfs.com/etfs/${tl}" style="color:#13804A">${e.tg}</a></b></div>` : ''}<div><span>Payments (12 mo)</span><b>${e.npay || 0}</b></div><div><span>Pays</span><b>${e.f || '—'}</b></div><div><span>Category</span><b>${cn}</b></div><div><span>Issuer</span><b>${esc(e.i)}</b></div><div><span>Exchange</span><b>${e.exch}</b></div>${since ? `<div><span>Trading since</span><b>${since}</b></div>` : ''}</div></div>
-<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a>
+${proAd('s')}
 <div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income, plus updates when funds like ${T} change their payouts.</p><form data-ml="fund"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
 <div class="card"><h3>Explore</h3><div class="rows"><div><a href="/category/${e.c}" style="color:#13804A;font-weight:700">All ${cn} ETFs →</a></div>${issSlug[e.i] ? `<div><a href="/issuer/${issSlug[e.i]}" style="color:#13804A;font-weight:700">All ${esc(e.i)} ETFs →</a></div>` : ''}<div><a href="/compare?t=${T}${sim.slice(0, 2).map(x => ',' + x.s).join('')}" style="color:#13804A;font-weight:700">Compare ${T} →</a></div></div></div>
 </div></div></div>`);
@@ -495,11 +583,21 @@ simple('terms/index.html', 'Terms of Use | EverythingETFs', 'The terms that appl
 <p>We may update these terms at any time. Continued use of the site means you accept the current terms.</p>
 <h2>Contact</h2>
 <p>Questions about these terms? Email business@topdividendetfs.com</p>`);
-simple('advertise/index.html', 'Advertise on EverythingETFs: Exclusive ETF Sponsorship', 'Put your ETF in front of investors researching every U.S. ETF. One exclusive sponsor across every page.', 'Advertise on EverythingETFs', 'One exclusive sponsor. Every page. Every ETF investor.',
-  `<p>EverythingETFs has a dedicated page for every one of the ${N.toLocaleString()} ETFs listed in the U.S., plus category, issuer and comparison pages. Investors come here at the exact moment they are researching which fund to buy.</p>
-<h2>What sponsors get</h2><ul><li>An exclusive 728 × 90 banner at the top and bottom of every page</li><li>A 300 × 250 placement on every ETF page and directory page</li><li>Optional sponsored deep-dive articles about your funds</li><li>Promotion across our network: TopDividendETFs, WeeklyETFs, MonthlyETFs and @DevotedDividend on X</li></ul>
-<h2>Who we are</h2><p>EverythingETFs is part of a network of ETF research sites run by a long-time dividend investor with a large, highly engaged following on X and YouTube. Many of our sponsors have renewed multiple times.</p>
-<p style="margin-top:22px"><a class="k" href="mailto:business@topdividendetfs.com?subject=EverythingETFs%20sponsorship" style="color:#fff;text-decoration:none">Email business@topdividendetfs.com</a></p>`);
+write('advertise/index.html', page({ title: 'Advertise on EverythingETFs: Be the Only Advertiser on the Site', desc: `One exclusive sponsor across every page of EverythingETFs: ${N.toLocaleString()} ETF pages, guides, lists and the daily blog. $995 a month.`, canon: '/advertise' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Advertise</div><h1>Be the only advertiser on EverythingETFs</h1><p>One sponsor. Every display placement on every page. Investors see your fund at the exact moment they're researching which ETF to buy.</p></div></div>
+<div class="w" style="margin-top:30px">
+<div class="adv"><div class="advp"><span class="gt">Exclusive sitewide sponsorship</span><div class="price"><b>$995</b><span>/ month</span></div><p>You are the <b>only</b> display advertiser on the entire site. No rotation, no competitors next to your fund.</p><ul><li>Top banner on every page</li><li>Bottom banner on every page</li><li>Sidebar placement on all ${N.toLocaleString()} ETF pages, every guide and every blog post</li><li>Clickable straight to your fund page or landing page</li><li>Swap creative any time</li></ul><a class="k" href="mailto:business@topdividendetfs.com?subject=EverythingETFs%20sponsorship">Book the spot</a><small>Or email business@topdividendetfs.com</small></div>
+<div class="advs"><div><b>${N.toLocaleString()}</b><span>ETF pages, one for every U.S.-listed fund</span></div><div><b>${RATED.length.toLocaleString()}</b><span>funds graded every week</span></div><div><b>Daily</b><span>new blog post and fresh data</span></div><div><b>1</b><span>advertiser at a time, first come, first served</span></div></div></div>
+<h2 style="margin-top:46px;font-size:28px">Where your ad shows up</h2>
+<div class="advm"><div class="mock"><div class="mb"><i></i><i></i><i></i></div><div class="mh">everythingetfs.com/etf/…</div><div class="ms top">Your banner: top of every page</div><div class="mrow"><div class="mmain"><span></span><span></span><span class="s"></span><span></span><span class="s"></span></div><div class="mside">Your sidebar ad</div></div><div class="ms">Your banner: bottom of every page</div></div>
+<div class="advl"><div><b>1. Top banner</b><p>Above the content on every page: fund pages, the directory, categories, top-rated lists, guides and blog posts.</p></div><div><b>2. Sidebar</b><p>Next to the price chart and grade on every ETF page, and beside every guide and blog post.</p></div><div><b>3. Bottom banner</b><p>Catches readers who finished the page and are deciding what to do next.</p></div></div></div>
+<div class="card prose" style="margin-top:34px;max-width:900px">
+<h2>Why sponsors like EverythingETFs</h2>
+<ul><li><b>High intent.</b> People don't land on an ETF page by accident. They're comparing funds and getting ready to buy.</li><li><b>Every fund, every category.</b> Covered call, dividend, growth, bonds, crypto, international. Wherever your investors are looking, you're there.</li><li><b>Part of a bigger network.</b> EverythingETFs is built by the team behind TopDividendETFs, WeeklyETFs, MonthlyETFs and the @DevotedDividend audience on X and YouTube. Many sponsors across our network have renewed several times.</li><li><b>Clean and labeled.</b> Sponsored placements are clearly marked, and they never change a fund's grade or ranking. That's what keeps readers trusting the site, and your ad.</li></ul>
+<h2>How it works</h2>
+<ol><li>Email us to check availability. It's first come, first served.</li><li>Send your banner creative and the link you want.</li><li>We invoice you, and your ads go live across the whole site.</li></ol>
+<p>Want more than display? We also offer sponsored fund deep dives on the blog and promotion across our network. Ask us about bundles.</p></div></div>`));
+
 
 /* ---------------- guides ---------------- */
 const G_SECTIONS = [['Start here', 'New to ETFs? Start at the top and work down. No jargon, no finance degree needed.'], ['Building wealth', 'Turning a few ETFs into a plan that grows.'], ['Income strategies', 'How income and covered call ETFs really pay you.'], ['Costs and taxes', 'The quiet things that eat returns, and how to keep more.'], ['Advanced', 'Powerful tools that need extra care.']];
@@ -516,7 +614,7 @@ for (const g of GUIDES) {
 <div class="side"><div class="nlc"><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income.</p><form data-ml="guide"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
 <div class="card"><h3>${esc(g.section || 'More guides')}</h3><div class="rows">${sec.map(x => `<div><a href="/guides/${x.slug}" style="font-weight:600">${esc(x.title)}</a></div>`).join('') || `<div><a href="/guides">All guides →</a></div>`}</div></div>
 <div class="card"><h3>Free tools</h3><div class="rows">${TOOLS.map(t => `<div><a href="${t[0]}" style="font-weight:600;color:#13804A">${t[1]} →</a></div>`).join('')}</div></div>
-<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a></div></div></div>`));
+${proAd('s')}</div></div></div>`));
 }
 {
   const startList = GUIDES.filter(g => g.section === 'Start here');
@@ -538,25 +636,71 @@ ${spark(e.w ? e.w.slice(-52) : null, 300, 60, (e.r1 || 0) >= 0 ? '#13804A' : '#D
 }
 for (const p of POSTS) {
   const more = POSTS.filter(x => x.slug !== p.slug).slice(0, 5);
-  write(`blog/${p.slug}/index.html`, page({ title: p.title + ' | EverythingETFs', desc: p.desc, canon: `/blog/${p.slug}`, ld: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.desc, datePublished: p.date, author: AUTHOR, publisher: { '@type': 'Organization', name: 'EverythingETFs', url: SITE } }) },
-    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/blog">Blog</a>${p.ticker ? ` › <a href="/etf/${p.ticker.toLowerCase()}">${p.ticker}</a>` : ''}</div><span class="gt">${esc(p.tag || 'ETF of the Day')}</span><h1>${esc(p.title)}</h1><p>${esc(p.desc)}</p><div class="byl"><span class="av">B</span><span>By <a href="/about">Benjie</a> · ${pDate(p.date)} · ${readMin(p.html)} min read</span></div></div></div>
-<div class="w" style="margin-top:30px"><div class="lay lay2"><article class="card prose guide">${fill(p.html)}</article>
+  write(`blog/${p.slug}/index.html`, page({ title: p.title + ' | EverythingETFs', desc: p.desc, canon: `/blog/${p.slug}`, img: p.img || '/assets/og.jpg', ld: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.desc, datePublished: p.date, author: AUTHOR, publisher: { '@type': 'Organization', name: 'EverythingETFs', url: SITE } }) },
+    `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/blog">Blog</a>${p.ticker ? ` › <a href="/etf/${p.ticker.toLowerCase()}">${p.ticker}</a>` : ''}</div><span class="gt">${esc(p.tag || 'ETF of the Day')}</span><h1>${esc(p.title)}</h1><p>${esc(p.desc)}</p><div class="byl"><span class="av">B</span><span>By <a href="/about">Benjie</a> · ${p.live ? 'Updated ' + UPD : pDate(p.date)} · ${p.live ? 'live data' : readMin(p.html) + ' min read'}</span></div></div></div>
+<div class="w" style="margin-top:30px"><div class="lay lay2"><article class="card prose guide">${p.img ? `<img class="bhero" src="${p.img}" alt="">` : ''}${fill(p.html)}</article>
 <div class="side">${p.ticker ? snap(p.ticker) : ''}<div class="nlc"><b>Get 7 free ETF picks</b><p>One email, our favorite ETFs for growth and income.</p><form data-ml="blog"><input type="email" placeholder="you@email.com" aria-label="Email"><button>Send</button></form></div>
 ${more.length ? `<div class="card"><h3>More from the blog</h3><div class="rows">${more.map(x => `<div><a href="/blog/${x.slug}" style="font-weight:600">${esc(x.title)}</a></div>`).join('')}</div></div>` : ''}
-<a class="ad s" href="/advertise"><span>Your ETF here</span><b>Sponsor this spot →</b></a></div></div></div>`));
+${proAd('s')}</div></div></div>`));
 }
-write('blog/index.html', page({ title: 'The EverythingETFs Blog: One ETF, Explained Every Day', desc: 'One ETF a day, explained by a real investor: what it owns, what it pays, what I like and what would make me pause.', canon: '/blog' },
-  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Blog</div><h1>One ETF, every day</h1><p>Each day I pick one fund and break it down the way I'd explain it to a friend: what it really owns, what it pays, how it holds up when markets drop, and whether I'd own it.</p></div></div>
-<div class="w" style="margin-top:30px">${POSTS.length ? `<a class="card blead" href="/blog/${POSTS[0].slug}"><span class="gt">${esc(POSTS[0].tag || 'ETF of the Day')} · ${pDate(POSTS[0].date)}</span><h2>${esc(POSTS[0].title)}</h2><p>${esc(POSTS[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read it →</span></a>
-<div class="three" style="margin-top:22px">${POSTS.slice(1).map(p => `<a class="card gcardl" href="/blog/${p.slug}"><span class="gt">${p.ticker ? '$' + p.ticker + ' · ' : ''}${pDate(p.date)}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p></a>`).join('')}</div>` : '<p>First post coming soon.</p>'}</div>`));
+write('blog/index.html', page({ title: 'The EverythingETFs Blog: Live ETF Rankings and One ETF a Day', desc: 'Live ETF rankings updated daily, plus one ETF broken down every day by a real investor: what it owns, what it pays and whether I would own it.', canon: '/blog' },
+  `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Blog</div><h1>The EverythingETFs blog</h1><p>Live rankings built from real data, plus one ETF broken down every day the way I'd explain it to a friend.</p></div></div>
+<div class="w" style="margin-top:30px">
+<div class="sh2"><h2 style="font-size:26px">Live ETF rankings</h2><span style="color:#56625B">Updated every trading day</span></div><div class="lrg" style="margin-top:16px">${LISTS.map(L => `<a href="/blog/${L.slug}" style="background-image:url(${L.img})"><span>Live list</span><b>${esc(L.title)}</b></a>`).join('')}</div>
+<div class="sh2" style="margin-top:46px"><h2 style="font-size:26px">ETF of the Day</h2><span style="color:#56625B">A new fund every morning</span></div>
+${DAILY.length ? `<a class="card blead" href="/blog/${DAILY[0].slug}" style="margin-top:16px"><span class="gt">${esc(DAILY[0].tag || 'ETF of the Day')} · ${pDate(DAILY[0].date)}</span><h2>${esc(DAILY[0].title)}</h2><p>${esc(DAILY[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read it →</span></a>
+<div class="three" style="margin-top:22px">${DAILY.slice(1).map(p => `<a class="card gcardl" href="/blog/${p.slug}"><span class="gt">${p.ticker ? '$' + p.ticker + ' · ' : ''}${pDate(p.date)}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p></a>`).join('')}</div>` : ''}</div>`));
+
+
+
+/* ---------------- dividend stock lists: Aristocrats and Kings ---------------- */
+{
+  let SL = null; try { SL = JSON.parse(fs.readFileSync('content/dividend-stocks.json', 'utf8')); } catch (e) {}
+  const SD = U.stocks || {};
+  if (SL) {
+    const nob = BY.NOBL;
+    const mkRows = arr => arr.map(x => ({ ...x, d: SD[x.s] || {} })).sort((a, b) => (b.d.y || 0) - (a.d.y || 0));
+    const status = d => d.lastVsYearAgo == null ? '<span class="st st0">Checking</span>' : d.lastVsYearAgo > 0.05 ? `<span class="st st1">Raised ${d.lastVsYearAgo.toFixed(1)}%</span>` : d.lastVsYearAgo < -3 ? '<span class="st st2">Lower than a year ago</span>' : '<span class="st st0">Not raised yet this year</span>';
+    const table = rows => `<div class="tbw"><table class="t lt" data-sort><thead><tr><th style="text-align:left">Company</th><th style="text-align:left" class="hm">Sector</th><th data-k="num">Price</th><th data-k="num">Yield</th><th data-k="num">12-mo dividends</th><th data-k="num" class="hm">Payout growth (1 yr)</th><th>Latest payout vs. a year ago</th></tr></thead><tbody>${rows.map(r => `<tr><td style="text-align:left"><b>$${r.s.replace('-', '.')}</b><small style="display:block;color:#56625B;font-size:12px">${esc(r.n)}</small></td><td style="text-align:left" class="hm">${r.sec}</td><td data-v="${r.d.price || 0}">${r.d.price ? money(r.d.price) : '—'}</td><td data-v="${r.d.y || 0}"><b>${r.d.y ? r.d.y.toFixed(2) + '%' : '—'}</b></td><td data-v="${r.d.ttm || 0}">${r.d.ttm ? money(r.d.ttm) : '—'}</td><td class="hm ${cls(r.d.g1)}" data-v="${r.d.g1 ?? -99}">${r.d.g1 != null ? pct(r.d.g1) : '—'}</td><td>${status(r.d)}</td></tr>`).join('')}</tbody></table></div>`;
+    const stats = rows => { const ys = rows.map(r => r.d.y).filter(Boolean); const avg = ys.reduce((a, b) => a + b, 0) / (ys.length || 1); const raised = rows.filter(r => r.d.lastVsYearAgo > 0.05).length; const top = rows.filter(r => r.d.y)[0]; return `<div class="advs" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:22px 0"><div><b>${rows.length}</b><span>companies</span></div><div><b>${avg.toFixed(2)}%</b><span>average yield</span></div><div><b>${raised}</b><span>raised in the last year</span></div><div><b>${top ? '$' + top.s.replace('-', '.') : '—'}</b><span>highest yield${top ? ' (' + top.d.y.toFixed(1) + '%)' : ''}</span></div></div>`; };
+    const ar = mkRows(SL.aristocrats), kg = mkRows(SL.kings);
+    const flagged = [...ar, ...kg].filter(r => r.d.lastVsYearAgo != null && r.d.lastVsYearAgo < -3);
+    write('dividend-aristocrats/index.html', page({ title: `Dividend Aristocrats List 2026: All ${ar.length} Stocks, Live Yields`, desc: `Every S&P 500 Dividend Aristocrat (25+ years of dividend raises) with live yields, 12-month payouts and a check on each company's latest raise. Updated daily.`, canon: '/dividend-aristocrats' },
+      `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Lists › Dividend Aristocrats</div><h1>Dividend Aristocrats: all ${ar.length}, live</h1><p>The S&amp;P 500 companies that have raised their dividend for at least 25 years in a row. Live yields, real payouts, and a daily check on every company's latest raise.</p></div></div>
+<div class="w" style="margin-top:30px"><div class="card prose guide"><div class="live"><i></i>Live list · updated ${UPD}</div>
+<p class="lead">A Dividend Aristocrat is a company in the S&amp;P 500 that has increased its dividend every single year for at least 25 straight years. Through recessions, crashes and a pandemic, these companies kept giving their shareholders a raise.</p>
+<p>When I started dividend investing, this list was my training wheels. It's not a buy list, and some of these stocks are expensive or slow growers. But it's the best place I know to see what a durable, shareholder-friendly business looks like.</p>
+${stats(ar)}
+<h2>The full list, sorted by yield</h2><p style="color:#56625B;font-size:14px">Tap any column header to sort. "Latest payout vs. a year ago" compares each company's most recent dividend with the one paid about a year earlier, so you can see who has already raised this year.</p>
+${table(ar)}
+${nob ? `<h2>Own all of them in one ETF</h2><p>The <a href="/etf/nobl">ProShares S&amp;P 500 Dividend Aristocrats ETF ($NOBL)</a> holds every Aristocrat in roughly equal weights. It yields about ${nob.y ? nob.y.toFixed(2) : '—'}% and carries an EverythingETFs Grade of <b>${nob.g || 'NR'}</b>. Compare it with other dividend growth funds in the <a href="/compare?t=NOBL,SCHD,DGRO,VIG">compare tool</a>.</p>` : ''}
+<h2>How a company gets in, and how it gets kicked out</h2><ul><li><b>In:</b> it must be in the S&amp;P 500 and have raised its dividend for at least 25 consecutive years, plus meet size and trading rules.</li><li><b>Out:</b> it fails to raise its dividend in a calendar year, or leaves the S&amp;P 500. S&amp;P reviews the list every January.</li></ul>
+<h2>How we keep this list current</h2><p>The members come from the S&amp;P 500 Dividend Aristocrats index. S&amp;P made no changes at its January 2026 review; Kenvue left the list when Kimberly-Clark completed its acquisition of it on November 2, 2026. Prices, yields and dividend payments refresh every trading day from market data. If a company's latest payout drops below what it paid a year earlier, the list flags it right away, and we update membership after each annual S&amp;P review.</p>
+<div class="next"><b>Want the 50-year club?</b> See all the <a href="/dividend-kings">Dividend Kings</a>.</div>
+<p style="color:#8A948E;font-size:13px">For education only, not a recommendation to buy any stock. Yields use the last 12 months of dividends and today's price. Data may be delayed.</p></div></div>`));
+    write('dividend-kings/index.html', page({ title: `Dividend Kings List 2026: All ${kg.length} Stocks With 50+ Years of Raises`, desc: `Every Dividend King (50+ consecutive years of dividend increases) with live yields, 12-month payouts and a daily check on each company's latest raise.`, canon: '/dividend-kings' },
+      `<div class="hero">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Lists › Dividend Kings</div><h1>Dividend Kings: all ${kg.length}, live</h1><p>Companies that have raised their dividend for 50 years or more in a row. Half a century of raises, with live yields and a daily check on every company's latest payout.</p></div></div>
+<div class="w" style="margin-top:30px"><div class="card prose guide"><div class="live"><i></i>Live list · updated ${UPD}</div>
+<p class="lead">A Dividend King has increased its dividend every year for at least 50 consecutive years. Think about what that means: raises through the 1970s inflation, the 1987 crash, the dot-com bust, 2008 and 2020.</p>
+<p>Unlike the Aristocrats, the Kings aren't an official index. A company doesn't need to be in the S&amp;P 500, so you'll find small water utilities and regional banks here next to Coca-Cola and Procter &amp; Gamble. Some of my favorite under-the-radar income ideas came from scrolling this list.</p>
+${stats(kg)}
+<h2>The full list, sorted by yield</h2><p style="color:#56625B;font-size:14px">Tap any column header to sort.</p>
+${table(kg)}
+<h2>Kings vs. Aristocrats</h2><table class="t2"><thead><tr><th></th><th>Dividend Kings</th><th>Dividend Aristocrats</th></tr></thead><tbody><tr><td><b>Years of raises</b></td><td>50+</td><td>25+</td></tr><tr><td><b>Must be in the S&amp;P 500?</b></td><td>No</td><td>Yes</td></tr><tr><td><b>Official index?</b></td><td>No</td><td>Yes, from S&amp;P Dow Jones Indices</td></tr><tr><td><b>ETF that holds them all?</b></td><td>No dedicated ETF</td><td>$NOBL</td></tr></tbody></table>
+<h2>How we keep this list current</h2><p>Membership is compiled from public dividend records of companies with 50 or more straight years of increases. Prices, yields and every dividend payment refresh daily. If a company's latest payout drops below what it paid a year earlier, it's flagged here right away and reviewed for removal.</p>
+<div class="next"><b>See the 25-year club:</b> all the <a href="/dividend-aristocrats">Dividend Aristocrats</a>.</div>
+<p style="color:#8A948E;font-size:13px">For education only, not a recommendation to buy any stock. Yields use the last 12 months of dividends and today's price. Data may be delayed.</p></div></div>`));
+    if (flagged.length) console.log('DIVIDEND LIST FLAGS:', flagged.map(r => r.s + ' ' + r.d.lastVsYearAgo + '%').join(', '));
+  }
+}
 
 /* ---------------- 404, robots, sitemap, CNAME ---------------- */
 write('404.html', page({ title: 'Page not found | EverythingETFs', desc: 'Page not found.', canon: '/404' }, `<div class="hero" style="padding-bottom:80px">${blobs('b')}${nav()}<div class="hc"><h1 class="big">Lost in the ETF universe</h1><p class="lede">That page doesn't exist. Try searching for a fund.</p><div class="bs"><input data-search placeholder="Search any ETF" aria-label="Search ETFs"><button class="k">Search</button></div></div></div>`));
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 write('CNAME', 'everythingetfs.com\n');
 const today = new Date().toISOString().slice(0, 10);
-const urls = ['/', '/etfs', '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/blog', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
+const urls = ['/', '/etfs', '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', '/blog', '/dividend-aristocrats', '/dividend-kings', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 fs.mkdirSync(OUT + '/assets', { recursive: true });
-for (const f of fs.readdirSync('assets')) fs.copyFileSync('assets/' + f, OUT + '/assets/' + f);
+fs.cpSync('assets', OUT + '/assets', { recursive: true });
 console.log('built', fundCount, 'fund pages,', ISS_LIST.length, 'issuers,', N, 'etfs');

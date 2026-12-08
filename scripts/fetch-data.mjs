@@ -127,6 +127,31 @@ async function fromUrl(url) {
   fs.writeFileSync('data/universe.json', JSON.stringify(d));
 }
 
+// daily blog posts are published as JSON files in the public Drive folder,
+// listed in a small public sheet (slug, file_id, date, ticker, title)
+async function blogPosts() {
+  const id = process.env.BLOG_POINTER; if (!id) return;
+  try {
+    const csv = await (await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv`, { headers: UA })).text();
+    const rows = csv.split('\n').slice(1).map(l => (l.match(/"([^"]*)"/g) || []).map(x => x.slice(1, -1))).filter(r => r[0] && r[1]);
+    let prev = [];
+    try { prev = JSON.parse(fs.readFileSync('data/blog-remote.json', 'utf8')); } catch (e) {}
+    const have = Object.fromEntries(prev.map(p => [p.slug, p]));
+    const out = [];
+    for (const [slug, fid] of rows) {
+      if (have[slug] && have[slug]._fid === fid) { out.push(have[slug]); continue; }
+      try {
+        const r = await fetch(`https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t`, { headers: UA });
+        const p = JSON.parse(await r.text());
+        if (p.slug && p.html && p.title) { p._fid = fid; out.push(p); }
+      } catch (e) { console.log('blog post failed', slug, e.message); if (have[slug]) out.push(have[slug]); }
+    }
+    fs.mkdirSync('data', { recursive: true });
+    fs.writeFileSync('data/blog-remote.json', JSON.stringify(out));
+    console.log('blog posts', out.length);
+  } catch (e) { console.log('blog index failed', e.message); }
+}
+
 async function grades() {
   try {
     const idx = await (await fetch('https://topdividendetfs.com/data/search-index.json', { headers: UA })).json();
@@ -155,6 +180,7 @@ async function main() {
       console.log('using cached data');
     }
     await grades();
+    await blogPosts();
     return;
   }
   const list = await universe();
@@ -182,20 +208,70 @@ async function main() {
   await Promise.all(Array.from({ length: +process.env.WORKERS || 6 }, worker));
   console.log('history refreshed', Object.keys(H).length, 'of', list.length);
 
+  // full since-inception history (monthly) for the largest funds, refreshed every ~20 days
+  const MX = {};
+  const bigs = list.map(e => ({ e, aum: (Q[e.s]?.aum) || prev[e.s]?.aum || 0, mt: prev[e.s]?.mx?.t || 0 }))
+    .filter(x => x.aum > 2e8).sort((a, b) => a.mt - b.mt).filter(x => Date.now() / 1000 - x.mt > 20 * 86400)
+    .slice(0, +process.env.MAX_HIST || 400);
+  const mq = [...bigs];
+  async function mworker() {
+    while (mq.length && Date.now() - T0 < BUDGET + 4 * 60000) {
+      const { e } = mq.shift();
+      const j = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${e.s}?range=max&interval=1mo&events=div`, 2, true);
+      const r = j?.chart?.result?.[0]; if (!r) continue;
+      const ts = r.timestamp || [], cl = r.indicators?.quote?.[0]?.close || [];
+      const pts = []; ts.forEach((t, i) => { if (cl[i] != null && cl[i] > 0) pts.push([t, cl[i]]); });
+      if (pts.length < 13) continue;
+      const dv = Object.values(r.events?.dividends || {}).map(d => [d.date, d.amount]).sort((a, b) => a[0] - b[0]);
+      let sh = 1, di = 0; for (let i = 0; i < pts.length; i++) { while (di < dv.length && dv[di][0] <= pts[i][0]) { if (i > 0) sh += sh * dv[di][1] / pts[i][1]; di++; } pts[i].push(sh * pts[i][1]); }
+      const a = pts[0], z = pts[pts.length - 1], yrs = (z[0] - a[0]) / (365.25 * 86400);
+      MX[e.s] = { t: Math.floor(Date.now() / 1000), s: a[0], y: +yrs.toFixed(2), cum: +((z[2] / a[2] - 1) * 100).toFixed(1), ann: +((Math.pow(z[2] / a[2], 1 / yrs) - 1) * 100).toFixed(2), pcum: +((z[1] / a[1] - 1) * 100).toFixed(1) };
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, mworker));
+  console.log('since-inception history', Object.keys(MX).length);
+
   const res = list.map(e => {
     const p = prev[e.s] || {};
     const x = { ...p, ...e, ...(H[e.s] || {}) };
+    if (MX[e.s]) x.mx = MX[e.s];
     const qq = Q[e.s];
     if (qq) for (const [k, v] of Object.entries(qq)) if (v !== undefined) x[k] = v;
     else if (H[e.s] && !qq) { /* chart meta price already applied */ }
     return derive(x);
   });
   res.sort((a, b) => a.s.localeCompare(b.s));
+
+  // dividend stock lists (Aristocrats, Kings): live quotes + dividend history checks
+  let stocks = {};
+  try {
+    const L = JSON.parse(fs.readFileSync(process.env.STOCK_LIST || 'content/dividend-stocks.json', 'utf8'));
+    const syms = [...new Set([...L.aristocrats, ...L.kings].map(x => x.s))];
+    const SQ = await quotes(syms);
+    for (const sym of syms) {
+      const q = SQ[sym] || {};
+      const j = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?range=10y&interval=1wk&events=div`, 3, true);
+      const r = j?.chart?.result?.[0];
+      const dv = Object.values(r?.events?.dividends || {}).map(d => [d.date, +d.amount.toFixed(4)]).sort((a, b) => a[0] - b[0]);
+      const price = q.price || r?.meta?.regularMarketPrice || null;
+      const now = Date.now() / 1000, Y = 365.25 * 86400;
+      const ttm = dv.filter(d => d[0] > now - Y).reduce((a, d) => a + d[1], 0);
+      const prev = dv.filter(d => d[0] > now - 2 * Y && d[0] <= now - Y).reduce((a, d) => a + d[1], 0);
+      const byYear = {}; for (const [t, a] of dv) { const y = new Date(t * 1000).getUTCFullYear(); byYear[y] = (byYear[y] || 0) + a; }
+      // latest regular payment vs. the payment about a year earlier (catches raises and cuts)
+      const last = dv[dv.length - 1], yearAgo = last ? dv.filter(d => d[0] <= last[0] - 0.9 * Y).pop() : null;
+      stocks[sym] = { price, chg: q.chg ?? null, name: q.ln || r?.meta?.longName || null, ttm: +ttm.toFixed(4), y: price && ttm ? +(ttm / price * 100).toFixed(2) : null,
+        g1: prev > 0 ? +((ttm / prev - 1) * 100).toFixed(1) : null, last: last || null, lastVsYearAgo: last && yearAgo ? +((last[1] / yearAgo[1] - 1) * 100).toFixed(1) : null,
+        years: byYear, t: Math.floor(now) };
+      await sleep(150);
+    }
+    console.log('dividend stocks', Object.keys(stocks).length, 'priced', Object.values(stocks).filter(x => x.price).length);
+  } catch (e) { console.log('dividend stocks failed', e.message); }
   const priced = res.filter(r => r.price).length;
   console.log('with price', priced, 'quotes', Object.keys(Q).length, 'history', Object.keys(H).length, '429s', n429);
   if (priced < list.length * 0.5) { console.log('too little data, failing so the live site is kept'); process.exit(1); }
   fs.mkdirSync('data', { recursive: true });
-  fs.writeFileSync('data/universe.json', JSON.stringify({ updated: new Date().toISOString(), etfs: res }));
+  fs.writeFileSync('data/universe.json', JSON.stringify({ updated: new Date().toISOString(), etfs: res, stocks }));
   if (process.env.GZ_OUT) { const zlib = await import('node:zlib'); fs.writeFileSync(process.env.GZ_OUT, zlib.gzipSync(fs.readFileSync('data/universe.json'), { level: 9 })); console.log('wrote', process.env.GZ_OUT); }
   await grades();
 }
