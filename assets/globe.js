@@ -1,48 +1,90 @@
-/* Rotating line/dot/glyph globe on canvas. mode: 'lines' | 'dots' | 'glyphs' */
+/* EverythingETFs hero globe: a shaded 3D sphere with ticker symbols spread
+   evenly over its surface (Fibonacci lattice), rotating slowly. Front-facing
+   tickers grow and sharpen, ones turning away shrink and fade. */
 function Globe(canvas, opt) {
-  const o = Object.assign({ mode: 'lines', color: '#1F5C46', color2: null, speed: 0.0022, tilt: -0.35, glow: false, bg: null }, opt);
+  const o = Object.assign({ color: '#0F1A14', color2: '#13804A', speed: 0.0016, tilt: -0.32, font: '"Plus Jakarta Sans",sans-serif', count: 190 }, opt);
   const ctx = canvas.getContext('2d');
-  let W, H, R, cx, cy, rot = 0;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  function size() { const r = canvas.getBoundingClientRect(); W = r.width; H = r.height; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); R = Math.min(W, H) * 0.44; cx = W / 2; cy = H / 2; }
-  size(); addEventListener('resize', size);
-  const TK = 'SCHD VOO QQQ JEPI JEPQ SPYI QQQI GPIX DIVO VIG SCHG IBIT ARKK SMH XLE VNQ GLD TLT IWM VTI AGG BND DGRO VYM HDV NOBL SPHD XYLD QYLD RYLD MSTY ULTY YMAX CONY NVDY SPY IVV VUG VTV VXUS EFA EEM'.split(' ');
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, R, cx, cy, rot = 0.6, dpr = 1, raf = 0, visible = true;
+
+  const TK = ('SCHD VOO QQQ JEPI JEPQ SPYI QQQI GPIX DIVO VIG SCHG IBIT ARKK SMH XLE VNQ GLD TLT IWM VTI AGG BND DGRO VYM HDV NOBL SPHD XYLD ' +
+    'QYLD RYLD MSTY ULTY YMAX CONY NVDY SPY IVV VUG VTV VXUS EFA EEM SGOV BIL JPST VGT XLK XLF XLV XLY XLP XLU XLI SOXX SOXL TQQQ ' +
+    'SPLG SCHX SCHB SCHA SCHF VEA VWO IEFA IEMG COWZ DIA MDY IJH IJR RSP QUAL MTUM USMV VIGI VYMI FDVV DGRW KNG SDY CGDV GPIQ ' +
+    'FBTC ETHA BITO GDX SLV USO IAU LQD HYG JNK TIP SHY IEF BNDX MUB PFF JAAA FEPI TSLY AMZY HAKY BDJ OVL KLIP TSPY').split(' ');
   const pts = [];
-  if (o.mode === 'glyphs') {
-    for (let lat = -80; lat <= 80; lat += 10) { const n = Math.max(4, Math.round(36 * Math.cos(lat * Math.PI / 180))); for (let i = 0; i < n; i++) pts.push([lat * Math.PI / 180, (i / n) * 2 * Math.PI, TK[Math.floor(Math.abs(Math.sin(pts.length * 12.9898) * 43758.5453)) % TK.length]]); }
-  } else {
-    for (let i = 0; i < 1400; i++) { const y = 1 - (i / 1399) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963; pts.push([Math.asin(y), Math.atan2(Math.sin(th) * r, Math.cos(th) * r)]); }
+  const n = o.count, golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), th = i * golden;
+    pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, t: TK[i % TK.length], hot: i % 7 === 0 });
   }
-  function proj(lat, lon) {
-    let x = Math.cos(lat) * Math.sin(lon + rot), y = Math.sin(lat), z = Math.cos(lat) * Math.cos(lon + rot);
-    const ct = Math.cos(o.tilt), st = Math.sin(o.tilt); const y2 = y * ct - z * st, z2 = y * st + z * ct;
-    return [cx + x * R, cy - y2 * R, z2];
+
+  function size() {
+    const b = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = b.width; H = b.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = Math.min(W, H) * 0.42; cx = W / 2; cy = H * 0.47;
   }
-  function line(points) { let pen = false; ctx.beginPath(); for (const [x, y, z] of points) { if (z > -0.05) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; } ctx.stroke(); }
-  function backLine(points) { let pen = false; ctx.beginPath(); for (const [x, y, z] of points) { if (z <= 0.05) { pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; } ctx.stroke(); }
+  size();
+  addEventListener('resize', () => { size(); if (reduce) draw(); });
+
+  const ct = Math.cos(o.tilt), st = Math.sin(o.tilt);
+  function proj(p) {
+    const cr = Math.cos(rot), sr = Math.sin(rot);
+    const x = p.x * cr + p.z * sr, z0 = -p.x * sr + p.z * cr;
+    const y = p.y * ct - z0 * st, z = p.y * st + z0 * ct;
+    return [cx + x * R, cy - y * R, z];
+  }
+
+  function sphere() {
+    // contact shadow
+    const sh = ctx.createRadialGradient(cx, cy + R * 1.08, 0, cx, cy + R * 1.08, R * 0.9);
+    sh.addColorStop(0, 'rgba(15,60,35,.22)'); sh.addColorStop(1, 'rgba(15,60,35,0)');
+    ctx.save(); ctx.translate(0, 0); ctx.scale(1, 0.22); ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.arc(cx, (cy + R * 1.08) / 0.22, R * 0.95, 0, 6.29); ctx.fill(); ctx.restore();
+    // body
+    const g = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.42, R * 0.05, cx, cy, R * 1.02);
+    g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.45, '#F1FBF5'); g.addColorStop(0.8, '#CDEFDB'); g.addColorStop(1, '#9ADDB6');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.29); ctx.fill();
+    // faint graticule (front only)
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(19,128,74,.13)';
+    const seg = (lat, lon) => { const cl = Math.cos(lat); return proj({ x: cl * Math.sin(lon), y: Math.sin(lat), z: cl * Math.cos(lon) }); };
+    const path = list => { let pen = false; ctx.beginPath(); for (const q of list) { if (q[2] > 0) { pen ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); pen = true; } else pen = false; } ctx.stroke(); };
+    for (let la = -60; la <= 60; la += 30) { const a = []; for (let lo = 0; lo <= 360; lo += 4) a.push(seg(la * Math.PI / 180, lo * Math.PI / 180)); path(a); }
+    for (let lo = 0; lo < 360; lo += 30) { const a = []; for (let la = -90; la <= 90; la += 4) a.push(seg(la * Math.PI / 180, lo * Math.PI / 180)); path(a); }
+    // rim
+    const rim = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    rim.addColorStop(0, 'rgba(255,255,255,.9)'); rim.addColorStop(1, 'rgba(19,128,74,.55)');
+    ctx.strokeStyle = rim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.29); ctx.stroke();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    if (o.glow) { const g = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.35); g.addColorStop(0, o.glow); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-    ctx.lineWidth = 1;
-    // outline
-    ctx.strokeStyle = o.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-    if (o.mode === 'lines') {
-      const mer = [], par = [];
-      for (let lon = 0; lon < 180; lon += 15) { const a = [], b = []; for (let lat = -90; lat <= 90; lat += 3) { a.push(proj(lat * Math.PI / 180, lon * Math.PI / 180)); b.push(proj(lat * Math.PI / 180, (lon + 180) * Math.PI / 180)); } mer.push(a, b); }
-      for (let lat = -75; lat <= 75; lat += 15) { const a = []; for (let lon = 0; lon <= 360; lon += 3) a.push(proj(lat * Math.PI / 180, lon * Math.PI / 180)); par.push(a); }
-      ctx.globalAlpha = 0.12; mer.concat(par).forEach(backLine);
-      ctx.globalAlpha = 0.55; mer.concat(par).forEach(line);
-      // tick hatching like an engraving
-      ctx.globalAlpha = 0.35;
-      for (let lat = -82.5; lat <= 82.5; lat += 15) for (let lon = 7.5; lon < 360; lon += 15) { const p = proj(lat * Math.PI / 180, lon * Math.PI / 180); if (p[2] > 0.15) { ctx.beginPath(); ctx.arc(p[0], p[1], 1.2, 0, 6.3); ctx.fillStyle = o.color; ctx.fill(); } }
-    } else if (o.mode === 'dots') {
-      for (const [la, lo] of pts) { const p = proj(la, lo); const a = p[2] > 0 ? 0.25 + p[2] * 0.75 : 0.07; ctx.globalAlpha = a; ctx.fillStyle = (o.color2 && ((la * 13 + lo * 7) % 1 > 0.85)) ? o.color2 : o.color; ctx.beginPath(); ctx.arc(p[0], p[1], p[2] > 0 ? 1.6 : 1, 0, 6.3); ctx.fill(); }
-      ctx.globalAlpha = 0.25; ctx.strokeStyle = o.color; const eq = []; for (let lon = 0; lon <= 360; lon += 3) eq.push(proj(0, lon * Math.PI / 180)); line(eq);
-    } else {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const [la, lo, t] of pts) { const p = proj(la, lo); if (p[2] < -0.1) continue; const s = 0.45 + p[2] * 0.55; ctx.globalAlpha = 0.15 + p[2] * 0.85; ctx.font = `${o.weight||700} ${Math.max(6, 10 * s * R / 260)}px ${o.font||'"JetBrains Mono",monospace'}`; ctx.fillStyle = (o.color2 && t.length === 4 && p[2] > 0.8) ? o.color2 : o.color; ctx.fillText(t, p[0], p[1]); }
+    sphere();
+    const P = pts.map(p => { const q = proj(p); return [q[0], q[1], q[2], p]; }).filter(q => q[2] > -0.05).sort((a, b) => a[2] - b[2]);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const base = Math.max(9, R * 0.062);
+    for (const [x, y, z, p] of P) {
+      const k = Math.max(0, z);                  // 0 at the edge, 1 facing us
+      const fs = base * (0.5 + 0.6 * k);
+      ctx.globalAlpha = Math.min(1, 0.12 + k * 1.05);
+      ctx.font = `800 ${fs.toFixed(1)}px ${o.font}`;
+      // squash glyphs toward the limb so the surface reads as curved
+      const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+      const squash = 0.45 + 0.55 * k;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx)); ctx.scale(squash, 1); ctx.rotate(-Math.atan2(dy, dx));
+      ctx.fillStyle = p.hot && k > 0.35 ? o.color2 : o.color;
+      ctx.fillText(p.t, 0, 0); ctx.restore();
     }
-    ctx.globalAlpha = 1; rot += o.speed; requestAnimationFrame(draw);
+    ctx.globalAlpha = 1;
+    // glossy highlight on top
+    const hl = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.55);
+    hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hl; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.29); ctx.fill();
   }
-  draw();
+
+  function loop() { if (visible) { rot += o.speed; draw(); } raf = requestAnimationFrame(loop); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(canvas);
+  if (reduce) draw(); else loop();
 }

@@ -149,5 +149,5 @@
 
   /* ---------- globe ---------- */
   const g = document.getElementById('globe');
-  if (g && window.Globe) Globe(g, { mode: 'glyphs', color: '#0F1A14', color2: '#13804A', tilt: -.3, font: '"Plus Jakarta Sans",sans-serif', weight: 800, speed: .0025 });
+  if (g && window.Globe) Globe(g, { color: '#0F1A14', color2: '#13804A' });
 })();
