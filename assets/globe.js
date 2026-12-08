@@ -6,17 +6,20 @@ function Globe(canvas, opt) {
   const ctx = canvas.getContext('2d');
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W, H, R, cx, cy, rot = 0.6, dpr = 1, raf = 0, visible = true;
+  let mouse = null, tilt = o.tilt, vRot = 0, vTilt = 0, drag = null, hover = null, moved = 0, nextTk = 0;
 
   const TK = ('SCHD VOO QQQ JEPI JEPQ SPYI QQQI GPIX DIVO VIG SCHG IBIT ARKK SMH XLE VNQ GLD TLT IWM VTI AGG BND DGRO VYM HDV NOBL SPHD XYLD ' +
     'QYLD RYLD MSTY ULTY YMAX CONY NVDY SPY IVV VUG VTV VXUS EFA EEM SGOV BIL JPST VGT XLK XLF XLV XLY XLP XLU XLI SOXX SOXL TQQQ ' +
     'SPLG SCHX SCHB SCHA SCHF VEA VWO IEFA IEMG COWZ DIA MDY IJH IJR RSP QUAL MTUM USMV VIGI VYMI FDVV DGRW KNG SDY CGDV GPIQ ' +
     'FBTC ETHA BITO GDX SLV USO IAU LQD HYG JNK TIP SHY IEF BNDX MUB PFF JAAA FEPI TSLY AMZY HAKY BDJ OVL KLIP TSPY').split(' ');
+  if (canvas.dataset.tk) { const extra = canvas.dataset.tk.split(' ').filter(Boolean); for (const t of extra) if (!TK.includes(t)) TK.push(t); }
   const pts = [];
   const n = o.count, golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < n; i++) {
     const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), th = i * golden;
-    pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, t: TK[i % TK.length], hot: i % 7 === 0 });
+    pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, t: TK[i % TK.length], hot: i % 7 === 0, back: false });
   }
+  nextTk = n % TK.length;
 
   function size() {
     const b = canvas.getBoundingClientRect();
@@ -29,7 +32,7 @@ function Globe(canvas, opt) {
   size();
   addEventListener('resize', () => { size(); if (reduce) draw(); });
 
-  const ct = Math.cos(o.tilt), st = Math.sin(o.tilt);
+  let ct = Math.cos(tilt), st = Math.sin(tilt);
   function proj(p) {
     const cr = Math.cos(rot), sr = Math.sin(rot);
     const x = p.x * cr + p.z * sr, z0 = -p.x * sr + p.z * cr;
@@ -62,7 +65,13 @@ function Globe(canvas, opt) {
   function draw() {
     ctx.clearRect(0, 0, W, H);
     sphere();
-    const P = pts.map(p => { const q = proj(p); return [q[0], q[1], q[2], p]; }).filter(q => q[2] > -0.05).sort((a, b) => a[2] - b[2]);
+    ct = Math.cos(tilt); st = Math.sin(tilt);
+    const all = pts.map(p => { const q = proj(p); return [q[0], q[1], q[2], p]; });
+    // tickers that rotate out of sight come back as different funds
+    for (const q of all) { const p = q[3]; if (q[2] < -0.55) { if (!p.back) { p.back = true; p.t = TK[nextTk++ % TK.length]; } } else if (q[2] > 0) p.back = false; }
+    const P = all.filter(q => q[2] > -0.05).sort((a, b) => a[2] - b[2]);
+    G.front = P;
+    if (mouse && !drag) hover = pick(mouse[0], mouse[1]);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const base = Math.max(9, R * 0.062);
     for (const [x, y, z, p] of P) {
@@ -78,13 +87,66 @@ function Globe(canvas, opt) {
       ctx.fillText(p.t, 0, 0); ctx.restore();
     }
     ctx.globalAlpha = 1;
+    if (hover && hover[2] > 0.15) {
+      const [x, y, , p] = hover, fs = Math.max(13, R * 0.085);
+      ctx.font = `800 ${fs.toFixed(1)}px ${o.font}`;
+      const w = ctx.measureText(p.t).width + fs * 1.3, h = fs * 1.9;
+      ctx.fillStyle = '#0F1A14'; ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2) : ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.t, x, y + 1);
+    }
     // glossy highlight on top
     const hl = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.55);
     hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = hl; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.29); ctx.fill();
   }
 
-  function loop() { if (visible) { rot += o.speed; draw(); } raf = requestAnimationFrame(loop); }
+  const G = { front: [] };
+  function pick(mx, my) {
+    let best = null, bd = 1e9;
+    for (const q of G.front) { if (q[2] < 0.2) continue; const d = Math.hypot(q[0] - mx, q[1] - my); if (d < bd) { bd = d; best = q; } }
+    return bd < Math.max(18, R * 0.09) ? best : null;
+  }
+  const pos = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  canvas.style.cursor = 'grab'; canvas.style.touchAction = 'pan-y';
+  canvas.addEventListener('pointerdown', e => {
+    const [x, y] = pos(e); if (Math.hypot(x - cx, y - cy) > R * 1.08) return;
+    drag = { x, y, t: performance.now() }; moved = 0; vRot = vTilt = 0;
+    canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('pointermove', e => {
+    const [x, y] = pos(e);
+    if (drag) {
+      const dx = x - drag.x, dy = y - drag.y, now = performance.now(), dt = Math.max(8, now - drag.t);
+      moved += Math.abs(dx) + Math.abs(dy);
+      const kr = 1.6 / R;
+      rot += dx * kr; tilt = Math.max(-1.25, Math.min(1.25, tilt + dy * kr));
+      vRot = dx * kr * (16 / dt); vTilt = dy * kr * (16 / dt);
+      drag.x = x; drag.y = y; drag.t = now; hover = null;
+    } else {
+      mouse = [x, y]; hover = pick(x, y);
+      canvas.style.cursor = hover ? 'pointer' : (Math.hypot(x - cx, y - cy) < R ? 'grab' : 'default');
+    }
+  });
+  const end = e => {
+    if (!drag) return;
+    const [x, y] = pos(e); drag = null; canvas.style.cursor = 'grab';
+    if (moved < 6) { const h = pick(x, y); if (h) location.href = '/etf/' + h[3].t.toLowerCase(); }
+  };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointerleave', () => { mouse = null; if (!drag) hover = null; });
+
+  function loop() {
+    if (visible) {
+      if (!drag) {
+        rot += (hover ? o.speed * 0.15 : o.speed) + vRot; tilt = Math.max(-1.25, Math.min(1.25, tilt + vTilt));
+        vRot *= 0.95; vTilt *= 0.92;
+        if (!hover && Math.abs(vTilt) < 0.0005) tilt += (o.tilt - tilt) * 0.01; // ease back upright
+      }
+      draw();
+    }
+    raf = requestAnimationFrame(loop);
+  }
   if ('IntersectionObserver' in window) new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(canvas);
-  if (reduce) draw(); else loop();
+  if (reduce) { draw(); canvas.addEventListener('pointermove', () => requestAnimationFrame(draw)); } else loop();
 }
