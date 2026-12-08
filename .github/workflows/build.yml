@@ -36,15 +36,15 @@ jobs:
         run: node scripts/fetch-data.mjs
         env:
           DATA_POINTER: 1qKgmVk41lCjkUdp1rmPlYH1nJEq-aHG2q-UMvShy_8g
+      - name: Build site
+        run: node scripts/build.mjs
+        env:
+          GA_ID: ${{ vars.GA_ID }}
       - name: Save data for next run
         uses: actions/cache/save@v4
         with:
           path: data
           key: etf-data-${{ github.run_id }}
-      - name: Build site
-        run: node scripts/build.mjs
-        env:
-          GA_ID: ${{ vars.GA_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
