@@ -93,7 +93,7 @@
     if (qs.get('q')) st.q = qs.get('q');
     if (qs.get('sort')) st.sort = qs.get('sort');
     const qi = $('#dq'); if (qi) qi.value = st.q;
-    const keyf = { pop: e => e.pop || 0, s: e => e.s, p: e => e.p || 0, chg: e => e.chg ?? -999, r1: e => e.r1 ?? -999, y: e => e.y ?? -1, ft: e => e.ft || 0 };
+    const keyf = { pop: e => e.pop || 0, sc: e => e.sc ?? -1, s: e => e.s, p: e => e.p || 0, chg: e => e.chg ?? -999, r1: e => e.r1 ?? -999, y: e => e.y ?? -1, ft: e => e.ft || 0 };
     function rows(d) {
       let a = d.etfs;
       if (st.cat) a = a.filter(e => e.c === st.cat);
