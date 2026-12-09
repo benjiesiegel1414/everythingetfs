@@ -159,10 +159,11 @@
   if (cmp) {
     const MAX = 10, chips = $('#cmpchips'), q = $('#cmpq'), ac = $('#cmpac');
     const qs = new URLSearchParams(location.search);
-    let sel = (qs.get('t') || '').toUpperCase().split(',').filter(Boolean).slice(0, MAX), BY = {}, LIST = [];
+    let sel = (qs.get('t') || '').toUpperCase().split(',').filter(Boolean).slice(0, MAX), BY = {}, LIST = [], TRV = {};
     const money = v => v == null ? '—' : v >= 1000 ? '$' + (v / 1000).toFixed(1) + 'B' : '$' + v.toFixed(0) + 'M';
     const cols = [
       ['Price', e => e.p, v => v == null ? '—' : '$' + v.toFixed(2), 0],
+      ['Total return*', e => TRV[e.s], v => v == null ? '—' : `<span class="${cls(v)}">${pct(v)}</span>`, 1],
       ['1-year', e => e.r1, v => `<span class="${cls(v)}">${pct(v)}</span>`, 1],
       ['3-yr / yr', e => e.r3, v => `<span class="${cls(v)}">${pct(v)}</span>`, 1],
       ['5-yr / yr', e => e.r5, v => `<span class="${cls(v)}">${pct(v)}</span>`, 1],
@@ -172,7 +173,8 @@
       ['Pays', e => e.f, v => v || '—', 0],
       ['Grade', e => e.sc, (v, e) => e.g ? `<span class="hgr ${({ A: 'ga', B: 'gb', C: 'gc', D: 'gd', F: 'gf' })[e.g[0]] || ''}" style="margin:0;height:28px;min-width:38px;font-size:13px">${e.g}</span>` : '—', 1],
     ];
-    function draw() {
+    function draw(fromTR) {
+      if (!fromTR) drawTR();
       $('#cmpn').textContent = sel.length;
       chips.innerHTML = sel.map(t => `<span class="cchip"><b>${t}</b><button data-x="${t}" aria-label="Remove ${t}">×</button></span>`).join('') || '<span class="cempty">No funds yet. Start typing below.</span>';
       q.disabled = sel.length >= MAX; q.placeholder = sel.length >= MAX ? 'That is 10 funds, the maximum' : sel.length ? 'Add another ETF…' : 'Type a ticker or fund name, e.g. SCHD';
@@ -181,7 +183,7 @@
       if (!rows.length) { cmp.innerHTML = '<div class="cmpempty"><b>Add two or more ETFs to compare them.</b><p>Try a dividend fund against a growth fund, or line up every covered call ETF you are considering.</p></div>'; $('#cmphl').innerHTML = ''; return; }
       const best = cols.map(([, f, , dir]) => { if (!dir || rows.length < 2) return null; const vals = rows.map(f).filter(v => v != null); if (!vals.length) return null; return dir > 0 ? Math.max(...vals) : Math.min(...vals); });
       cmp.innerHTML = `<table class="t ctab"><thead><tr><th style="text-align:left">ETF</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(e => `<tr><td style="text-align:left"><div class="tk"><span class="lg" style="--ic:${e.ic || '#13804A'}">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${e.n}</small></div></div></td>${cols.map(([, f, fmt], i) => { const v = f(e); return `<td class="${best[i] != null && v === best[i] ? 'cbest' : ''}">${fmt(v, e)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
-      const hl = [['Highest yield', 'y', 1, v => v.toFixed(2) + '%'], ['Best 1-year return', 'r1', 1, v => pct(v)], ['Best 5-year return', 'r5', 1, v => pct(v) + '/yr'], ['Lowest fee', 'er', -1, v => v.toFixed(2) + '%'], ['Highest grade', 'sc', 1, (v, e) => e.g]];
+      rows.forEach(e => e._tr = TRV[e.s]); const hl = [['Best total return', '_tr', 1, v => pct(v)], ['Highest yield', 'y', 1, v => v.toFixed(2) + '%'], ['Best 1-year return', 'r1', 1, v => pct(v)], ['Lowest fee', 'er', -1, v => v.toFixed(2) + '%'], ['Highest grade', 'sc', 1, (v, e) => e.g]];
       $('#cmphl').innerHTML = rows.length < 2 ? '' : hl.map(([t, k, d, fmt]) => { const c = rows.filter(e => e[k] != null); if (!c.length) return ''; const w = c.reduce((a, b) => (d > 0 ? b[k] > a[k] : b[k] < a[k]) ? b : a); return `<a class="card" href="/etf/${w.s.toLowerCase()}"><small>${t}</small><b>${w.s}</b><em>${fmt(w[k], w)}</em></a>`; }).join('');
     }
     function add(t) { t = (t || '').trim().toUpperCase(); if (!BY[t] || sel.includes(t) || sel.length >= MAX) return false; sel.push(t); q.value = ''; ac.style.display = 'none'; draw(); return true; }
@@ -192,6 +194,25 @@
     q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = ac.querySelector('[data-t]'); if (!add(q.value) && f) add(f.dataset.t); } if (e.key === 'Backspace' && !q.value && sel.length) { sel.pop(); draw(); } });
     $('#cmpadd').onclick = e => { e.preventDefault(); const f = ac.querySelector('[data-t]'); if (!add(q.value) && f) add(f.dataset.t); q.focus(); };
     document.addEventListener('click', e => { if (!e.target.closest('.cmpin')) ac.style.display = 'none'; });
+    const trC = {}, trGet = t => trC[t] || (trC[t] = fetch(`/data/tr/${t}.json`).then(r => r.ok ? r.json() : null).catch(() => null));
+    const COL = ['#13804A', '#0F1A14', '#E8B931', '#2563EB', '#D9381E', '#7B61FF', '#0E8C7A', '#F2994A', '#8A948E', '#C2185B'];
+    let trTok = 0;
+    async function drawTR() {
+      const box = $('#cmptr'), my = ++trTok; const ts = sel.filter(t => BY[t]);
+      if (ts.length < 2) { box.style.display = 'none'; TRV = {}; return; }
+      const ds = await Promise.all(ts.map(trGet)); if (my !== trTok) return;
+      const ok = ts.map((t, i) => [t, ds[i]]).filter(x => x[1] && x[1].w && x[1].w.length > 8);
+      if (ok.length < 2) { box.style.display = 'none'; return; }
+      const n = Math.min(...ok.map(x => x[1].w.length)), yrs = (n - 1) / 52;
+      const curves = ok.map(([t, d]) => { const off = d.w.length - n, dv = {}; (d.d || []).forEach(([i, x]) => dv[i] = (dv[i] || 0) + x); let sh = 10000 / d.w[off]; const c = [10000]; for (let i = off + 1; i < d.w.length; i++) { if (dv[i]) sh += sh * dv[i] / d.w[i]; c.push(sh * d.w[i]); } return [t, c]; });
+      TRV = {}; curves.forEach(([t, c]) => TRV[t] = (c[c.length - 1] / 10000 - 1) * 100);
+      const all = curves.flatMap(x => x[1]), mn = Math.min(...all), mx = Math.max(...all), W = 800, H = 260, X = i => i / (n - 1) * W, Y = v => H - 8 - (v - mn) / (mx - mn || 1) * (H - 20);
+      const start = new Date(Date.now() - (n - 1) * 7 * 864e5).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const rank = curves.slice().sort((a, b) => b[1][b[1].length - 1] - a[1][a[1].length - 1]);
+      box.style.display = '';
+      box.innerHTML = `<div class="sh2"><h2 style="font-size:20px">Total return from the same start</h2><span style="color:#8A948E;font-size:13px">$10,000 in each since ${start} (${yrs.toFixed(1)} yrs), dividends reinvested</span></div><div class="ctrw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="ctrs"><line x1="0" x2="${W}" y1="${Y(10000)}" y2="${Y(10000)}" stroke="#DDE5E0" stroke-dasharray="4 4"/>${curves.map(([t, c], k) => `<path d="${c.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="${COL[ts.indexOf(t) % 10]}" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('')}</svg></div><div class="ctrl">${rank.map(([t, c], k) => { const v = c[c.length - 1], r = (v / 10000 - 1) * 100; return `<a href="/etf/${t.toLowerCase()}"><i style="background:${COL[ts.indexOf(t) % 10]}"></i><b>${k === 0 ? '🏆 ' : ''}${t}</b><span>$${Math.round(v).toLocaleString()}</span><em class="${cls(r)}">${pct(r)}</em></a>`; }).join('')}</div><p class="fine" style="margin-top:10px">Starts the week the newest fund here has data for, so every fund gets the same window. Past performance does not predict future results.</p>`;
+      draw(true);
+    }
     load().then(d => { LIST = d.etfs; BY = Object.fromEntries(d.etfs.map(e => [e.s, e])); sel = sel.filter(t => BY[t]); draw(); });
     draw();
   }
@@ -285,6 +306,12 @@
 
   $$('.sg>summary .sgl').forEach(a => a.addEventListener('click', e => { e.stopPropagation(); }));
   $$('.sg>summary').forEach(sm => sm.addEventListener('click', e => { if (e.target.closest('.sgl')) return; }));
+
+  /* ---------- reveal on scroll ---------- */
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+    $$('.rv').forEach(el => { el.classList.add('rv0'); io.observe(el); });
+  }
   /* ---------- homepage leaderboard tabs ---------- */
   $$('[data-tabs]').forEach(b => b.addEventListener('click', e => { const t = e.target.closest('.lbt button'); if (!t) return; $$('.lbt button', b).forEach(x => x.setAttribute('aria-selected', x === t)); $$('.lbp', b).forEach(p => p.hidden = p.dataset.p !== t.dataset.t); }));
   /* ---------- watchlist (saved in this browser) ---------- */
