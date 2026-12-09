@@ -108,7 +108,8 @@ function Globe(canvas, opt) {
     return bd < Math.max(18, R * 0.09) ? best : null;
   }
   const pos = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  canvas.style.cursor = 'grab'; canvas.style.touchAction = 'pan-y';
+  canvas.style.cursor = 'grab'; canvas.style.touchAction = 'none';
+  canvas.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
   canvas.addEventListener('pointerdown', e => {
     const [x, y] = pos(e); if (Math.hypot(x - cx, y - cy) > R * 1.08) return;
     drag = { x, y, t: performance.now() }; moved = 0; vRot = vTilt = 0;

@@ -234,6 +234,19 @@
     addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
   }
 
+
+  /* ---------- level picker (beginner / intermediate / expert), shared by menu and homepage ---------- */
+  (function () {
+    const boxes = $$('[data-lvl]'); if (!boxes.length) return;
+    let cur = 'beginner'; try { cur = localStorage.getItem('ee_lvl') || cur; } catch (e) {}
+    const setL = (k, save) => {
+      cur = k;
+      boxes.forEach(b => { $$('.lvt button', b).forEach(x => x.setAttribute('aria-selected', x.dataset.l === k)); $$('.lvp', b).forEach(p => p.hidden = p.dataset.p !== k); });
+      if (save) { try { localStorage.setItem('ee_lvl', k); } catch (e) {} if (window.gtag) gtag('event', 'level_pick', { level: k }); }
+    };
+    boxes.forEach(b => b.addEventListener('click', e => { const t = e.target.closest('.lvt button'); if (t) setL(t.dataset.l, true); }));
+    setL(cur, false);
+  })();
   /* ---------- watchlist (saved in this browser) ---------- */
   const WK = 'ee_watch';
   const wlGet = () => { try { return JSON.parse(localStorage.getItem(WK) || '[]'); } catch (e) { return []; } };
@@ -280,6 +293,29 @@
   const g = document.getElementById('globe');
   if (g && window.Globe) Globe(g, { color: '#0F1A14', color2: '#13804A' });
 
+
+  /* ---------- make tables fit on phones: compact first, stack into cards if still too wide ---------- */
+  function fitTables() {
+    const small = innerWidth <= 700;
+    document.querySelectorAll('.tbw table, table.t2').forEach(t => {
+      if (!small) { t.classList.remove('stk'); return; }
+      const w = t.closest('.tbw') || t.parentElement;
+      if (t.classList.contains('stk')) { const c0 = t.tBodies[0] && t.tBodies[0].rows[0] && t.tBodies[0].rows[0].cells[0]; if (!c0 || c0.dataset.l !== undefined) return; t.classList.remove('stk'); }
+      if (t.scrollWidth <= w.clientWidth + 2) return;
+      const hs = t.tHead ? [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim()) : [];
+      [...t.tBodies].forEach(b => [...b.rows].forEach(r => {
+        let lead = [...r.cells].find(c => c.querySelector('.tk,a[href^="/etf/"]')) || r.cells[0];
+        if (lead && /^#?$/.test((hs[[...r.cells].indexOf(lead)] || '').trim()) && r.cells[1] && lead === r.cells[0] && !lead.querySelector('a')) lead = r.cells[1];
+        [...r.cells].forEach((c, i) => { c.dataset.l = hs[i] || ''; c.classList.toggle('l0', c === lead); });
+        const c0 = r.cells[0];
+        if (c0 && c0 !== lead && /^#?$/.test((hs[0] || '').trim()) && /^\d+$/.test(c0.textContent.trim())) { c0.classList.add('ln'); lead.dataset.rk = c0.textContent.trim(); }
+      }));
+      t.classList.add('stk');
+    });
+  }
+  let fitQ = 0; const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitTables(); }); };
+  fitTables(); addEventListener('resize', fitSoon); addEventListener('load', fitSoon);
+  new MutationObserver(ms => { if (ms.some(m => m.target.closest && !m.target.closest('.mnav,.tape,[data-search-results]'))) fitSoon(); }).observe(document.body, { childList: true, subtree: true });
   /* ---------- Value chart hover + forecast calculator ---------- */
   $$('[data-vc]').forEach(box => {
     const d = JSON.parse(box.dataset.vc); const svg = box.querySelector('svg'); const tip = box.querySelector('.vtip'); const ln = box.querySelector('.vln');
@@ -293,7 +329,7 @@
       tip.innerHTML = `<b>${dt}</b><span><i style="background:#0F1A14"></i>Price $${d.p[i].toFixed(2)}</span><span><i style="background:#13804A"></i>Fair value $${d.f[i].toFixed(2)}</span><em class="${gap >= 0 ? 'dn' : 'up'}">${Math.abs(gap).toFixed(1)}% ${gap >= 0 ? 'above' : 'below'} fair value</em>`;
       tip.style.display = 'block'; tip.style.left = Math.min(Math.max(px - 90, 0), r.width - 190) + 'px';
     }
-    svg.addEventListener('mousemove', show); svg.addEventListener('touchmove', show, { passive: true }); svg.addEventListener('touchstart', show, { passive: true });
+    svg.style.touchAction = 'none'; box.style.touchAction = 'none'; svg.addEventListener('mousemove', show); svg.addEventListener('touchmove', e => { e.preventDefault(); show(e); }, { passive: false }); svg.addEventListener('touchstart', show, { passive: true });
     svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; ln.style.display = 'none'; });
   });
   const vfc = $('#vfc');
