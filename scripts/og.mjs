@@ -32,6 +32,6 @@ export function og(o) {
   if (o.grade) { const [b, f] = G[o.grade[0]] || G.C; rr(ctx, 60, o.title.length <= 6 ? 380 : 340, 120, 64, 18); ctx.fillStyle = f; ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '40px PJSB'; const gw = ctx.measureText(o.grade).width; ctx.fillText(o.grade, 120 - gw / 2, (o.title.length <= 6 ? 380 : 340) + 47); ctx.fillStyle = '#56625B'; ctx.font = '20px PJS'; ctx.fillText('EverythingETFs Grade', 196, (o.title.length <= 6 ? 380 : 340) + 40); }
   const st = (o.stats || []).slice(0, 4); const bw = (W - 120 - (st.length - 1) * 18) / Math.max(st.length, 1);
   st.forEach(([l, v, col], i) => { const x = 60 + i * (bw + 18), y = 468; rr(ctx, x, y, bw, 110, 22); ctx.fillStyle = '#fff'; ctx.fill(); ctx.fillStyle = '#8A948E'; ctx.font = '22px PJS'; ctx.fillText(fit(ctx, l, 'PJS', 22, bw - 40, 16), x + 22, y + 38); ctx.fillStyle = col || '#0F1A14'; ctx.fillText(fit(ctx, String(v), 'PJSB', 40, bw - 40, 24), x + 22, y + 86); });
-  fs.mkdirSync(path.dirname(o.out), { recursive: true }); fs.writeFileSync(o.out, cv.encodeSync ? cv.encodeSync('jpeg', 82) : cv.toBuffer('image/jpeg', 82));
+  fs.mkdirSync(path.dirname(o.out), { recursive: true }); fs.writeFileSync(o.out, cv.encodeSync ? cv.encodeSync('jpeg', 62) : cv.toBuffer('image/jpeg', 62));
   return true;
 }
