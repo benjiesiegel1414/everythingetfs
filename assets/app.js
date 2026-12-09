@@ -294,6 +294,7 @@
 
   /* ---------- left sidebar: highlight the current page and open its group ---------- */
   (function () {
+    const NV = window.EE_NAV || {}; $$('.sbar .sg[data-sg]').forEach(d => { const x = NV[d.dataset.sg]; if (!x) return; d.querySelector('.ss').innerHTML = x[0].map(([h, t]) => `<a href="${h}">${t}</a>`).join('') + (x[1] ? `<a class="sall" href="${x[1][0]}">${x[1][1]} →</a>` : ''); });
     const src = $('.sbar .sbn'), slot = $('[data-sbclone]'); if (src && slot) slot.replaceWith(src.cloneNode(true));
     const here = location.pathname.replace(/\/$/, '') || '/';
     $$('.sbn').forEach(nv => {
