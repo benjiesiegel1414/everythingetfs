@@ -294,6 +294,7 @@
 
   /* ---------- left sidebar: highlight the current page and open its group ---------- */
   (function () {
+    const src = $('.sbar .sbn'), slot = $('[data-sbclone]'); if (src && slot) slot.replaceWith(src.cloneNode(true));
     const here = location.pathname.replace(/\/$/, '') || '/';
     $$('.sbn').forEach(nv => {
       let best = null, bl = 0;

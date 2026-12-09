@@ -1001,3 +1001,4 @@ ol.gtl>li{padding:0!important}ol.gtl>li::before{display:none!important}
 .trcr{display:grid;grid-template-columns:16px 34px minmax(0,1fr) auto;gap:10px;align-items:center;background:#F6FAF7;border-radius:12px;padding:7px 10px}
 .trcr em{font-style:normal;color:#8A948E;font-weight:800;font-size:12px}.trcr .hgr{height:30px!important;width:30px!important;font-size:12px!important;margin:0}.trcr small{font-weight:800;color:#56625B}
 @media(max-width:980px){.trcg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.trcg{grid-template-columns:minmax(0,1fr)}}
+.mclose{color:#0F1A14!important;background:#fff}.gdist>a small{white-space:nowrap}
