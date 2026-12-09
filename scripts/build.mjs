@@ -240,7 +240,7 @@ const SI = {
   ask: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z"/><circle cx="8.5" cy="10.5" r="1.1" fill="#20B26B" stroke="none"/><circle cx="12" cy="10.5" r="1.1" fill="#20B26B" stroke="none"/><circle cx="15.5" cy="10.5" r="1.1" fill="#20B26B" stroke="none"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
 };
-const sic = k => `<i class="sic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SI[k]}</svg></i>`;
+const sic = k => `<i class="sic"><svg width="18" height="18"><use href="/assets/ic.svg#${k}"/></svg></i>`;
 const LOGO = '<svg class="lgm" viewBox="20 20 60 54" width="26" height="24" aria-hidden="true"><rect x="22" y="58" width="56" height="14" rx="7" fill="#13804A"/><rect x="22" y="40" width="44" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="56" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="14" height="50" rx="7" fill="currentColor"/></svg>';
 let SIDE = null;
 function sideTree() {
@@ -278,7 +278,7 @@ function nav() {
   return `<nav class="top"><a class="logo" href="/">${LOGO}<span>everything<b>etfs</b></span></a></nav>
 <aside class="sbar"><a class="logo" href="/">${LOGO}<span>everything<b>etfs</b></span></a>${tree}<div class="sbf"><a class="sbpro" href="${PRO_URL}" target="_blank" rel="noopener"><b>TopDividendETFs<em>PRO</em></b><span>Income ETF screener →</span></a><a class="sbad" href="/advertise">Advertise</a></div></aside>
 <header class="tbar"><button class="mbtn" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button><a class="logo tlogo" href="/">${LOGO}<span>everything<b>etfs</b></span></a><div class="tsrch">${SVG_S}<input data-search placeholder="Search any ETF, or ask a question…" aria-label="Search ETFs"></div><a class="wlb" href="/watchlist" aria-label="My watchlist"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><em data-wlc></em></a><a class="k tall" href="/etfs">All ETFs</a></header>
-<div class="mnav" aria-hidden="true"><div class="mnp"><div class="mnh"><a class="logo" href="/">${LOGO}<span>everything<b>etfs</b></span></a><button class="mclose" aria-label="Close menu">✕</button></div><div class="msrch">${SVG_S}<input data-search placeholder="Search ETFs or ask a question…" aria-label="Search ETFs"></div>${tree}${proAd('s')}</div></div>`;
+<div class="mnav" aria-hidden="true"><div class="mnp"><div class="mnh"><a class="logo" href="/">${LOGO}<span>everything<b>etfs</b></span></a><button class="mclose" aria-label="Close menu">✕</button></div><div class="msrch">${SVG_S}<input data-search placeholder="Search ETFs or ask a question…" aria-label="Search ETFs"></div><div data-sbclone></div></div></div>`;
 }
 function blobs(set) {
   const S = { a: [[260, 160, 'right:-50px;top:110px'], [170, 105, 'right:120px;top:160px']], b: [[300, 180, 'right:-60px;top:140px'], [200, 120, 'right:90px;top:200px'], [280, 170, 'left:-80px;top:420px'], [170, 110, 'left:120px;top:470px']], f: [[300, 180, 'left:-60px;bottom:-40px'], [260, 160, 'right:-40px;bottom:-30px']] };
@@ -645,7 +645,7 @@ for (const [w, c] of Object.entries(ISS_FIX)) { const o = slug(w), nw = issSlug[
   write('top-rated/index.html', page({ title: `Top-Rated ETFs: Every ETF Graded A+ to F (${GRADED_ON})`, desc: `The highest-rated ETFs by EverythingETFs Grade, out of ${RATED.length.toLocaleString()} graded funds. Scored on returns vs. benchmark, income, downside risk, cost, tax efficiency, liquidity and size. Updated weekly.`, canon: '/top-rated' },
     `<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Top Rated</div><h1>Top-Rated ETFs</h1><p>We grade ${RATED.length.toLocaleString()} U.S. ETFs from A+ to F every week. These are the best of them, overall and in every category. <a href="/methodology" style="color:#13804A;font-weight:700">See how grades work →</a></p></div></div>
 <div class="w" style="margin-top:26px">
-<div class="gdist">${['A', 'B', 'C', 'D', 'F'].map(k => `<a href="/top-rated/grade/${k.toLowerCase()}"><span class="hgr ${gcl(k)}" style="margin:0">${k}</span><b>${(dist[k] || 0).toLocaleString()}</b><small>ETFs · see all →</small></a>`).join('')}<div><span class="hgr gnr" style="margin:0">NR</span><b>${(N - RATED.length).toLocaleString()}</b><small>not rated</small></div></div>
+<div class="gdist">${['A', 'B', 'C', 'D', 'F'].map(k => `<a href="/top-rated/grade/${k.toLowerCase()}"><span class="hgr ${gcl(k)}" style="margin:0">${k}</span><b>${(dist[k] || 0).toLocaleString()}</b><small>see all →</small></a>`).join('')}<div><span class="hgr gnr" style="margin:0">NR</span><b>${(N - RATED.length).toLocaleString()}</b><small>not rated</small></div></div>
 <div class="pills" style="margin-top:18px">${TRC.map(c => `<a href="/top-rated/${c}">${CAT_NAME[c]}</a>`).join('')}</div>
 <div class="card" style="margin-top:22px"><div class="sh2"><h2 style="font-size:22px">The 25 highest-rated ETFs</h2><span style="color:#8A948E;font-size:13px">Graded ${GRADED_ON}</span></div><div class="tbw"><table class="t">${head}<tbody>${top.slice(0, 25).map(row).join('')}</tbody></table></div><p style="margin-top:12px"><a class="b2" href="/top-rated/grade/a">See every A-rated ETF →</a></p></div>
 ${catSecs}
@@ -1529,6 +1529,7 @@ ${DAILY.length ? `<a class="card blead" href="/blog/${DAILY[0].slug}"><span clas
 
 
 
+write('assets/ic.svg', `<svg xmlns="http://www.w3.org/2000/svg">${Object.entries(SI).map(([k, v]) => `<symbol id="${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${v}</symbol>`).join('')}</svg>`);
 /* ---------------- 404, robots, sitemap, CNAME ---------------- */
 write('404.html', page({ title: 'Page not found | EverythingETFs', desc: 'Page not found.', canon: '/404' }, `<div class="hero" style="padding-bottom:80px">${blobs('b')}${nav()}<div class="hc"><h1 class="big">Lost in the ETF universe</h1><p class="lede">That page doesn't exist. Try searching for a fund.</p><div class="bs"><input data-search placeholder="Search any ETF" aria-label="Search ETFs"><button class="k">Search</button></div></div></div>`));
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
