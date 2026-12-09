@@ -220,10 +220,58 @@ const LEVELS = [
 function levelLinks(cls) {
   return `<div class="lvl ${cls}" data-lvl><div class="lvt" role="tablist">${LEVELS.map(([k, t], i) => `<button role="tab" data-l="${k}" aria-selected="${i === 0}">${t}</button>`).join('')}</div>${LEVELS.map(([k, t, sub, d, links], i) => `<div class="lvp" data-p="${k}"${i ? ' hidden' : ''}><p class="lvd"><b>${sub}.</b> ${d}</p><div class="lvg">${links.map(([h, tt, dd]) => `<a href="${h}"><b>${tt}</b><small>${dd}</small><span>→</span></a>`).join('')}</div></div>`).join('')}</div>`;
 }
+const SI = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  grade: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+  screen: '<path d="M4 5h16l-6 8v5l-4 2v-7z"/>',
+  value: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>',
+  compare: '<path d="M7 4v16M17 4v16M3 8h8M13 16h8"/>',
+  cats: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  best: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 5M7 6H4a3 3 0 0 0 3 5"/>',
+  rank: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  week: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  learn: '<path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c3 3 9 3 12 0v-5"/>',
+  tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>',
+  issuer: '<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  ask: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
+};
+const sic = k => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SI[k]}</svg>`;
+const LOGO = '<svg class="lgm" viewBox="20 20 60 54" width="26" height="24" aria-hidden="true"><rect x="22" y="58" width="56" height="14" rx="7" fill="#13804A"/><rect x="22" y="40" width="44" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="56" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="14" height="50" rx="7" fill="currentColor"/></svg>';
+let SIDE = null;
+function sideTree() {
+  if (SIDE) return SIDE;
+  const themes = JSON.parse(fs.readFileSync('content/themes.json', 'utf8')).slice(0, 9);
+  let lists = []; try { lists = LISTS.map(L => [`/blog/${L.slug}`, L.title.replace(/,? Ranked$/, '').replace(/^The /, '')]); } catch (e) {}
+  const G = (k, t, links, all) => `<details class="sg"><summary class="si">${sic(k)}<span>${t}</span><em></em></summary><div class="ss">${links.map(([h, x]) => `<a href="${h}">${x}</a>`).join('')}${all ? `<a class="sall" href="${all[0]}">${all[1]} →</a>` : ''}</div></details>`;
+  const A = (k, h, t, badge) => `<a class="si" href="${h}">${sic(k)}<span>${t}</span>${badge ? `<b class="sbg">${badge}</b>` : ''}</a>`;
+  SIDE = `<nav class="sbn" aria-label="Site">${A('home', '/', 'Home')}
+<div class="sh3">Research</div>
+${A('grade', '/top-rated', 'Top-rated ETFs', 'A+')}
+${G('screen', 'Screeners', [['/advanced-screener', 'Advanced Screener'], ['/etfs', 'ETF Directory (all ' + N.toLocaleString() + ')'], ['/new-etfs', 'New ETFs'], ['/watchlist', 'My watchlist']])}
+${A('value', '/value', 'ETF Value Tool')}
+${G('compare', 'Compare', [['/compare', 'Compare up to 4 ETFs'], ['/vs/schd-vs-vig', 'SCHD vs VIG'], ['/vs/qqq-vs-voo', 'QQQ vs VOO'], ['/vs/jepi-vs-jepq', 'JEPI vs JEPQ'], ['/vs/spy-vs-voo', 'SPY vs VOO'], ['/vs/schd-vs-vym', 'SCHD vs VYM']])}
+${A('up', '/upcoming-etfs', 'Upcoming ETFs', 'New')}
+${A('week', '/this-week', 'This week in ETFs')}
+<div class="sh3">Browse</div>
+${G('cats', 'Categories', CAT_ORDER.slice(0, 12).map(c => ['/category/' + c, CAT_NAME[c]]), ['/categories', 'All categories'])}
+${G('best', 'Best ETF lists', themes.map(t => ['/best/' + t.slug, t.name]), ['/best', 'All ' + JSON.parse(fs.readFileSync('content/themes.json', 'utf8')).length + ' lists'])}
+${G('rank', 'Rankings and blog', lists, ['/blog', 'All rankings and posts'])}
+${A('issuer', '/issuers', 'Issuers')}
+<div class="sh3">Learn</div>
+${G('learn', 'Guides', [['/guides/what-is-an-etf', 'Start here: what is an ETF?'], ['/guides/how-to-buy-your-first-etf', 'Buy your first ETF'], ['/guides#dividends-101', 'Dividends 101'], ['/guides#taxes', 'Taxes'], ['/guides#income-strategies', 'Income strategies'], ['/glossary', 'Glossary']], ['/guides', 'All 83 guides'])}
+${G('tools', 'Free tools', [['/tools/dividend-income-calculator', 'Dividend income calculator'], ['/tools/drip-calculator', 'DRIP calculator'], ['/tools/dividend-tax-calculator', 'Dividend tax calculator'], ['/tools/etf-backtester', 'ETF backtester'], ['/tools/etf-overlap-checker', 'Overlap checker'], ['/tools/which-etf-quiz', 'Which ETF fits me? quiz']], ['/tools', 'All tools'])}
+${A('ask', '/ask', 'Ask a question')}
+</nav>`;
+  return SIDE;
+}
 function nav() {
-  const more = [['/etfs', 'All ETFs'], ['/categories', 'Categories'], ['/issuers', 'Issuers'], ['/new-etfs', 'New ETFs'], ['/glossary', 'Glossary'], ['/tools', 'All tools'], ['/watchlist', 'My watchlist']];
-  return `<nav class="top"><a class="logo" href="/"><svg class="lgm" viewBox="20 20 60 54" width="26" height="24" aria-hidden="true"><rect x="22" y="58" width="56" height="14" rx="7" fill="#13804A"/><rect x="22" y="40" width="44" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="56" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="14" height="50" rx="7" fill="currentColor"/></svg><span>everything<b>etfs</b></span></a><div class="nl"><a href="/top-rated" class="hide-m">Top Rated</a><a href="/advanced-screener" class="hide-m">Screener</a><a href="/value" class="hide-m">Value Tool</a><a href="/upcoming-etfs" class="hide-m">Upcoming</a><a href="/guides" class="hide-m">Learn</a><a href="/blog" class="hide-m">Blog</a><div class="srch">${SVG_S}<input data-search placeholder="Search ETFs or ask a question…" aria-label="Search ETFs"></div><a class="wlb" href="/watchlist" aria-label="My watchlist"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><em data-wlc></em></a><a class="k hide-m" href="/etfs">All ETFs</a><button class="mbtn" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button></div></nav>
-<div class="mnav" aria-hidden="true"><div class="mnp"><div class="mnh"><a class="logo" href="/"><svg class="lgm" viewBox="20 20 60 54" width="26" height="24" aria-hidden="true"><rect x="22" y="58" width="56" height="14" rx="7" fill="#13804A"/><rect x="22" y="40" width="44" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="56" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="14" height="50" rx="7" fill="currentColor"/></svg><span>everything<b>etfs</b></span></a><button class="mclose" aria-label="Close menu">✕</button></div><div class="msrch">${SVG_S}<input data-search placeholder="Search ETFs or ask a question…" aria-label="Search ETFs"></div><p class="mlh">Pick your level</p>${levelLinks('lvm')}<div class="mmore">${more.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</div>${proAd('s')}</div></div>`;
+  const tree = sideTree();
+  return `<nav class="top"><a class="logo" href="/">${LOGO}<span>everything<b>etfs</b></span></a></nav>
+<aside class="sbar"><a class="logo" href="/">${LOGO}<span>everything<b>etfs</b></span></a>${tree}<div class="sbf"><a class="sbpro" href="${PRO_URL}" target="_blank" rel="noopener"><b>TopDividendETFs<em>PRO</em></b><span>Income ETF screener →</span></a><a class="sbad" href="/advertise">Advertise</a></div></aside>
+<header class="tbar"><button class="mbtn" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button><a class="logo tlogo" href="/">${LOGO}<span>everything<b>etfs</b></span></a><div class="tsrch">${SVG_S}<input data-search placeholder="Search any ETF, or ask a question…" aria-label="Search ETFs"></div><a class="wlb" href="/watchlist" aria-label="My watchlist"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><em data-wlc></em></a><a class="k tall" href="/etfs">All ETFs</a></header>
+<div class="mnav" aria-hidden="true"><div class="mnp"><div class="mnh"><a class="logo" href="/">${LOGO}<span>everything<b>etfs</b></span></a><button class="mclose" aria-label="Close menu">✕</button></div><div class="msrch">${SVG_S}<input data-search placeholder="Search ETFs or ask a question…" aria-label="Search ETFs"></div>${tree}${proAd('s')}</div></div>`;
 }
 function blobs(set) {
   const S = { a: [[260, 160, 'right:-50px;top:110px'], [170, 105, 'right:120px;top:160px']], b: [[300, 180, 'right:-60px;top:140px'], [200, 120, 'right:90px;top:200px'], [280, 170, 'left:-80px;top:420px'], [170, 110, 'left:120px;top:470px']], f: [[300, 180, 'left:-60px;bottom:-40px'], [260, 160, 'right:-40px;bottom:-30px']] };
@@ -360,7 +408,7 @@ const LISTS = [
 ];
 for (const L of LISTS) {
   const a = L.pick();
-  L.count = a.length;
+  L.count = a.length; L.arr = a;
   L.top = a[0];
   const table = `<div class="tbw"><table class="t lt"><thead><tr><th style="text-align:left">#</th><th style="text-align:left">ETF</th>${L.cols.map(c => `<th>${c}</th>`).join('')}<th>Grade</th></tr></thead><tbody>${a.map((e, i) => `<tr><td style="text-align:left;color:#8A948E">${i + 1}</td>${tkCell(e)}${L.row(e).map(v => `<td>${v}</td>`).join('')}${grCell(e)}</tr>`).join('')}</tbody></table></div>`;
   const top3 = a.slice(0, 3).map((e, i) => `<a class="t3" href="/etf/${e.s.toLowerCase()}"><span>#${i + 1}</span><b>$${e.s}</b><small>${esc(e.name)}</small><em>${L.row(e)[0].replace(/<[^>]+>/g, '')}</em></a>`).join('');
@@ -406,26 +454,36 @@ const THEMES = JSON.parse(fs.readFileSync('content/themes.json', 'utf8'));
     THEME_PAGES.push({ ...th, a });
   }
   
+  const FS = Object.values((U.filings || {}).series || {}).filter(f => f.n && !/class [a-z]|investor class|institutional/i.test(f.n)).sort((x, y) => y.filed.localeCompare(x.filed));
+  const fs30 = FS.filter(f => Date.now() - Date.parse(f.filed + 'T12:00:00Z') < 30 * 86400000).length;
+  const scrN = ALL.filter(e => e.y >= 4 && e.g && /^A/.test(e.g) && e.eg && e.eg.pr >= 0 && noLev(e)).length;
+  const topG = RATED.filter(e => e.aum > 5e9).slice(0, 3);
+  const vf = ['SPY', 'QQQ', 'SCHD'].map(t => BY[t]).filter(e => e && e.vg);
+  const gauge = e => { const sc = Math.max(2, Math.min(98, e.vg.score)); const ang = Math.PI * (1 - sc / 100); const x = 50 + 36 * Math.cos(ang), y = 46 - 36 * Math.sin(ang); return `<div class="pg"><svg viewBox="0 0 100 54"><path d="M14 46a36 36 0 0 1 72 0" fill="none" stroke="url(#vgg)" stroke-width="9" stroke-linecap="round"/><line x1="50" y1="46" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0F1A14" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="46" r="4" fill="#0F1A14"/></svg><b>$${e.s}</b>${vgChip(e.vg)}</div>`; };
+  const LBN = { 'best-performing-etfs-of-all-time': 'Best of all time', 'etfs-that-beat-the-sp-500': 'Beat the S&P 500', 'high-yield-etfs-that-kept-their-value': '6%+ yield, no decay', 'best-covered-call-etfs-by-total-return': 'Best covered call', 'best-dividend-growth-etfs': 'Fastest dividend growth', 'best-performing-dividend-etfs-of-all-time': 'Top dividend ETFs' };
+  const LB = [...LISTS.filter(L => LBN[L.slug]).map(L => ({ id: L.slug, tab: LBN[L.slug], col: L.cols[0], rows: L.arr.slice(0, 5).map(e => [e, L.row(e)[0]]), href: '/blog/' + L.slug }))];
+  const movers = ALL.filter(e => e.aum > 2e9 && e.chg != null && noLev(e)).sort((x, y) => y.chg - x.chg).slice(0, 5);
+  LB.unshift({ id: 'movers', tab: "Today's top movers", col: 'Today', rows: movers.map(e => [e, `<b class="${cls(e.chg)}">${pct(e.chg, 2)}</b>`]), href: '/etfs?sort=chg' });
   write('index.html', page({ title: 'EverythingETFs: Every U.S. ETF in One Place', desc: `Research all ${N.toLocaleString()} U.S.-listed ETFs in one place. Prices, dividend yields, returns, payout schedules and side-by-side comparisons, updated daily.`, canon: '/', ld },
-    `<div class="hero" style="padding-bottom:30px">${blobs('b')}${nav()}
-<div class="hc"><h1 class="big">Every ETF on earth.<br>One place.</h1><p class="lede">Every U.S.-listed ETF with prices, yields, returns and payout schedules, compared and explained in plain English. Free.</p>
+    `<div class="hero hh">${blobs('b')}${nav()}
+<div class="hgrid"><div class="hc2"><div class="note"><i></i>${N.toLocaleString()} ETFs tracked · updated ${UPD}</div><h1 class="big">Every ETF on earth.<br>One place.</h1><p class="lede">Prices, yields, grades and fair value for every U.S.-listed ETF, explained in plain English. Free.</p>
 <div class="bs"><input data-search placeholder="Search SCHD, QQQ or &ldquo;covered call&rdquo;" aria-label="Search ETFs"><button class="k">Search</button></div>
-<div class="note"><i></i>${N.toLocaleString()} ETFs tracked · updated ${UPD}</div>
-<p class="lvq">Where are you on your ETF journey?</p>${levelLinks('lvh')}</div>
-<div class="gw"><canvas id="globe" aria-label="Spinning globe of ETF tickers. Drag to spin it, click a ticker to open that fund." data-tk="${GLOBE_TK}"></canvas><div class="ghint">Drag to spin · <span class="hv">click</span><span class="tp">tap</span> any ticker</div>${S ? `<a class="chip" href="/etf/schd" style="left:-120px;top:120px"><b>SCHD</b><span class="${cls(S.r1)}">${pct(S.r1)} past year</span></a>` : ''}${Q && Q.y ? `<a class="chip" href="/etf/qqqi" style="right:-110px;top:310px"><b>QQQI</b>${Q.y.toFixed(1)}% yield</a>` : ''}</div></div>
+<div class="hpop"><span>Popular:</span>${['SCHD', 'VOO', 'QQQ', 'JEPQ', 'QQQI', 'IBIT'].filter(t => BY[t]).map(t => `<a href="/etf/${t.toLowerCase()}">$${t}</a>`).join('')}</div></div>
+<div class="gw"><canvas id="globe" aria-label="Spinning globe of ETF tickers. Drag to spin it, click a ticker to open that fund." data-tk="${GLOBE_TK}"></canvas><div class="ghint">Drag to spin · <span class="hv">click</span><span class="tp">tap</span> any ticker</div>${S ? `<a class="chip" href="/etf/schd" style="left:-40px;top:90px"><b>SCHD</b><span class="${cls(S.r1)}">${pct(S.r1)} past year</span></a>` : ''}${Q && Q.y ? `<a class="chip" href="/etf/qqqi" style="right:-30px;top:300px"><b>QQQI</b>${Q.y.toFixed(1)}% yield</a>` : ''}</div></div></div>
 <div class="tape" aria-label="Today's moves in popular ETFs"><div class="tapei">${(() => { const t = POP.filter((x, i, a) => a.indexOf(x) === i).map(x => BY[x]).filter(e => e && e.price).slice(0, 28); const one = t.map(e => `<a href="/etf/${e.s.toLowerCase()}"><b>${e.s}</b><span>${money(e.price)}</span><em class="${cls(e.chg)}">${pct(e.chg, 2)}</em></a>`).join(''); return one + one; })()}</div></div>
 <div class="w">
-<div class="sec"><div class="sh"><h2>What you can do here</h2><p>The four tools people use most, all free.</p></div><div class="pf">
-<a class="card" href="/top-rated"><span class="pfi">A+</span><h3>Every ETF, graded</h3><p>All ${N.toLocaleString()} funds rated A+ to F on returns, income, risk, cost and taxes. Re-graded every week.</p><span class="b2">See top-rated ETFs →</span></a>
-<a class="card" href="/value"><span class="pfi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg></span><h3>Is it fairly priced?</h3><p>See where any ETF trades against its own fair value line. ${VALUED.length.toLocaleString()} funds, updated daily.</p><span class="b2">Open the Value Tool →</span></a>
-<a class="card" href="/advanced-screener"><span class="pfi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg></span><h3>Advanced Screener</h3><p>Filter every ETF by 50+ metrics: total return, yield, price decay, grades and holdings.</p><span class="b2">Start screening →</span></a>
-<a class="card" href="/upcoming-etfs"><span class="pfi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><h3>Upcoming ETFs</h3><p>New funds filed with the SEC before they start trading, with a link to every filing.</p><span class="b2">See what's coming →</span></a>
+<div class="sec lvsec"><div class="sh"><h2>Start where you are</h2><p>Pick your level and we'll show you the right tools.</p></div>${levelLinks('lvh')}</div>
+<div class="sec"><div class="sh"><h2>Four tools you won't find together anywhere else</h2><p>All free, all updated every trading day.</p></div><div class="pf2">
+<a class="pfc pfg" href="/top-rated"><div class="pft"><span class="lbadge">Grades</span><h3>Every ETF, graded A+ to F</h3><p>Returns, income, risk, cost and taxes in one letter. Re-graded weekly.</p></div><div class="pfv">${topG.map(e => `<div class="pgr"><span class="hgr ${gcl(e.g)}">${e.g}</span><b>$${e.s}</b><i><u style="width:${e.sc.toFixed(0)}%"></u></i><em>${e.sc.toFixed(0)}</em></div>`).join('')}</div><span class="pfa">See top-rated ETFs →</span></a>
+<a class="pfc pfv2" href="/value"><div class="pft"><span class="lbadge">Value Tool</span><h3>Is it cheap, fair or expensive?</h3><p>Today's price against each fund's own fair value line. ${VALUED.length.toLocaleString()} ETFs.</p></div><div class="pfv pgs"><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="vgg"><stop offset="0" stop-color="#20B26B"/><stop offset=".5" stop-color="#E8B931"/><stop offset="1" stop-color="#D9381E"/></linearGradient></defs></svg>${vf.map(gauge).join('')}</div><span class="pfa">Check any ETF →</span></a>
+<a class="pfc pfs" href="/advanced-screener"><div class="pft"><span class="lbadge">Screener</span><h3>Filter every ETF 50+ ways</h3><p>Total return, yield, price decay, grade, holdings and more.</p></div><div class="pfv"><div class="pchips"><span>Yield 4%+</span><span>Grade A or better</span><span>No price decay</span></div><div class="pres"><b>${scrN}</b> ETFs match right now</div></div><span class="pfa">Start screening →</span></a>
+<a class="pfc pfu" href="/upcoming-etfs"><div class="pft"><span class="lbadge">From SEC filings</span><h3>See new ETFs before they launch</h3><p>${fs30} new funds filed in the last 30 days, each linked to its filing.</p></div><div class="pfv">${FS.slice(0, 3).map(f => `<div class="pup"><i></i><span>${esc(f.n.replace(/\s+ETF$/, '').slice(0, 42))}</span><em>${new Date(f.filed + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</em></div>`).join('')}</div><span class="pfa">See what's coming →</span></a>
 </div></div>
-${DAILY.length ? `<div class="sec"><div class="sh"><h2>Live ETF rankings</h2><p>Updated every trading day from real data.</p></div><div class="lrg">${LISTS.slice(0, 3).map(L => `<a href="/blog/${L.slug}" style="background-image:url(${L.img})"><span>Live list</span><b>${esc(L.title)}</b></a>`).join('')}</div>
-<a class="card blead" href="/blog/${DAILY[0].slug}" style="margin-top:16px"><span class="gt">Today's ETF breakdown · ${pDate(DAILY[0].date)}</span><h2>${esc(DAILY[0].title)}</h2><p>${esc(DAILY[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read today's post →</span></a><p style="text-align:center;margin-top:18px"><a class="b2" href="/blog">See every ranking and post →</a></p></div>` : ''}
-<div class="sec"><div class="sh"><h2>Top-rated ETFs this week</h2><p>The highest graded funds with $1 billion or more in assets. <a href="/methodology" style="color:#13804A;font-weight:700">How grades work</a></p></div><div class="trg">${RATED.filter(e => e.aum > 1e9).slice(0, 6).map(e => `<a href="/etf/${e.s.toLowerCase()}"><span class="hgr ${gcl(e.g)}" style="margin:0">${e.g}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em>${e.sc.toFixed(0)}</em></a>`).join('')}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/top-rated">See all top-rated ETFs →</a></p></div>
+<div class="sec"><div class="sh"><h2>ETF leaderboards</h2><p>Live rankings from real data, refreshed every trading day.</p></div><div class="lb card" data-tabs><div class="lbt" role="tablist">${LB.map((t, i) => `<button role="tab" data-t="${t.id}" aria-selected="${i === 0}">${esc(t.tab)}</button>`).join('')}</div>${LB.map((t, i) => `<div class="lbp" data-p="${t.id}"${i ? ' hidden' : ''}><div class="lbh"><span>#</span><span>ETF</span><span>${t.col}</span><span>Grade</span></div>${t.rows.map(([e, v], j) => `<a class="lbr" href="/etf/${e.s.toLowerCase()}"><span class="lbn">${j + 1}</span><span class="lbe"><b>$${e.s}</b><small>${esc(e.name)}</small></span><span class="lbv">${v}</span><span>${e.g ? `<span class="hgr ${gcl(e.g)}" style="margin:0;height:28px;min-width:38px;font-size:13px">${e.g}</span>` : '<span style="color:#c4ccc7">—</span>'}</span></a>`).join('')}<a class="lbm" href="${t.href}">See the full ranking →</a></div>`).join('')}</div></div>
+<div class="sec h2c"><div><div class="sh" style="text-align:left"><h2>Top-rated this week</h2><p>Highest graded funds with $1B+ in assets.</p></div><div class="trg trg2">${RATED.filter(e => e.aum > 1e9).slice(0, 6).map(e => `<a href="/etf/${e.s.toLowerCase()}"><span class="hgr ${gcl(e.g)}" style="margin:0">${e.g}</span><div><b>${e.s}</b><small>${esc(e.name)}</small></div><em>${e.sc.toFixed(0)}</em></a>`).join('')}</div><p style="margin-top:14px"><a class="b2" href="/top-rated">All top-rated ETFs →</a></p></div>
+${DAILY.length ? `<div><div class="sh" style="text-align:left"><h2>ETF of the day</h2><p>One fund a day, explained like a friend would.</p></div><a class="card blead" href="/blog/${DAILY[0].slug}"><span class="gt">${pDate(DAILY[0].date)}</span><h2 style="font-size:24px">${esc(DAILY[0].title)}</h2><p>${esc(DAILY[0].desc)}</p><span class="b2" style="display:inline-block;margin-top:14px">Read today's post →</span></a><p style="margin-top:14px"><a class="b2" href="/blog">Every post →</a></p></div>` : ''}</div>
+<div class="sec"><div class="sh"><h2>Explore by category</h2><p>From dividend payers to Bitcoin funds.</p></div><div class="cats">${CAT_ORDER.slice(0, 12).map(c => `<a class="cat" href="/category/${c}">${ci(c)}<b>${CAT_NAME[c]}</b><span>${(byCat[c] || []).length.toLocaleString()} ETFs</span></a>`).join('')}</div><p style="text-align:center;margin-top:18px"><a class="b2" href="/categories">All categories →</a> <a class="b2" href="/best">Best ETFs by theme →</a></p></div>
 ${proAd('h')}
-<div class="sec"><div class="sh"><h2>Browse</h2><p>Jump straight to the kind of fund you want.</p></div><div class="pills" style="justify-content:center">${CAT_ORDER.slice(0, 10).map(c => `<a href="/category/${c}">${CAT_NAME[c]}</a>`).join('')}${THEME_PAGES.slice(0, 6).map(th => `<a href="/best/${th.slug}">${th.name}</a>`).join('')}<a href="/issuers">By issuer</a><a href="/best" style="background:#0F1A14;color:#fff">All lists →</a></div></div>
 <div class="bar" style="margin:40px 0 10px"><div><b>Run an ETF? Sponsor EverythingETFs</b><p>One exclusive partner across every page of the site.</p></div><a class="k" href="/advertise">See sponsorship</a></div>
 </div>`));
 }
