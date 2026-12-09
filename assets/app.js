@@ -226,10 +226,10 @@
   document.querySelectorAll('.tool[data-tool]').forEach(el => { const f = TOOLS[el.dataset.tool]; if (f) f(el); });
 
   /* ---------- mobile menu ---------- */
-  const mn = $('.mnav'), mb = $('.mbtn');
+  const mn = $('.mnav'), mbs = $$('.mbtn'), mb = mbs[0];
   if (mn && mb) {
-    const set = o => { mn.classList.toggle('open', o); mb.setAttribute('aria-expanded', o); mn.setAttribute('aria-hidden', !o); document.body.style.overflow = o ? 'hidden' : ''; if (o) setTimeout(() => { const i = mn.querySelector('input'); if (i && matchMedia('(hover:hover)').matches) i.focus(); }, 250); };
-    mb.addEventListener('click', () => set(true));
+    const set = o => { mn.classList.toggle('open', o); mbs.forEach(b => b.setAttribute('aria-expanded', o)); mn.setAttribute('aria-hidden', !o); document.body.style.overflow = o ? 'hidden' : ''; if (o) setTimeout(() => { const i = mn.querySelector('input'); if (i && matchMedia('(hover:hover)').matches) i.focus(); }, 250); };
+    mbs.forEach(b => b.addEventListener('click', () => set(true)));
     mn.addEventListener('click', e => { if (e.target === mn || e.target.closest('.mclose')) set(false); });
     addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
   }
@@ -247,6 +247,20 @@
     boxes.forEach(b => b.addEventListener('click', e => { const t = e.target.closest('.lvt button'); if (t) setL(t.dataset.l, true); }));
     setL(cur, false);
   })();
+
+  /* ---------- left sidebar: highlight the current page and open its group ---------- */
+  (function () {
+    const here = location.pathname.replace(/\/$/, '') || '/';
+    $$('.sbn').forEach(nv => {
+      let best = null, bl = 0;
+      $$('a', nv).forEach(a => { const h = (a.getAttribute('href') || '').split('#')[0].replace(/\/$/, '') || '/'; if ((here === h || (h !== '/' && here.startsWith(h + '/'))) && h.length > bl) { best = a; bl = h.length; } });
+      if (best) { best.classList.add('on'); const d = best.closest('details'); if (d) d.open = true; }
+    });
+    const tb = $('.tbar'); if (tb) { const f = () => tb.classList.toggle('sc', scrollY > 8); f(); addEventListener('scroll', f, { passive: true }); }
+  })();
+
+  /* ---------- homepage leaderboard tabs ---------- */
+  $$('[data-tabs]').forEach(b => b.addEventListener('click', e => { const t = e.target.closest('.lbt button'); if (!t) return; $$('.lbt button', b).forEach(x => x.setAttribute('aria-selected', x === t)); $$('.lbp', b).forEach(p => p.hidden = p.dataset.p !== t.dataset.t); }));
   /* ---------- watchlist (saved in this browser) ---------- */
   const WK = 'ee_watch';
   const wlGet = () => { try { return JSON.parse(localStorage.getItem(WK) || '[]'); } catch (e) { return []; } };
