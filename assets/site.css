@@ -603,3 +603,7 @@ a.k:hover::after{transform:translateX(3px) rotate(-8deg)}
 @media(max-width:480px){.ucal{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){table.stk td.l0[data-rk]::before{display:block;content:'#' attr(data-rk);color:#8A948E;font-weight:800;font-size:12px;min-width:26px}}
 @media(max-width:700px){table.stk td .hgr,table.stk td .gr{margin:0!important}}
+
+/* ---- logo 03: Rising E ---- */
+.logo .lgm{flex-shrink:0;color:var(--ink)}.logo b{color:#13804A;font-weight:800}
+.hero.rank .logo .lgm,.hero.rank .logo b{color:#fff}.hero.rank .logo b{color:#7FDDA6}
