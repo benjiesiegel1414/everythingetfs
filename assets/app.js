@@ -368,10 +368,11 @@
     document.querySelectorAll('.tbw table, table.t2').forEach(t => {
       const w = t.closest('.tbw') || t.parentElement;
       if (t.classList.contains('stk')) { const c0 = t.tBodies[0] && t.tBodies[0].rows[0] && t.tBodies[0].rows[0].cells[0]; if (c0 && c0.dataset.l !== undefined && t.dataset.fw == w.clientWidth) return; t.classList.remove('stk'); }
-      t.classList.remove('cpt'); t.dataset.fw = w.clientWidth;
+      t.classList.remove('cpt', 'cpt2'); t.dataset.fw = w.clientWidth;
       if (t.scrollWidth <= w.clientWidth + 2) return;
       t.classList.add('cpt');
       if (t.scrollWidth <= w.clientWidth + 2) return;
+      if (innerWidth > 700) { t.classList.add('cpt2'); if (t.scrollWidth <= w.clientWidth + 2) return; t.classList.remove('cpt2'); }
       t.classList.remove('cpt');
       const hs = t.tHead ? [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim()) : [];
       [...t.tBodies].forEach(b => [...b.rows].forEach(r => {
