@@ -154,23 +154,46 @@
     render();
   }
 
-  /* ---------- compare ---------- */
+  /* ---------- compare (up to 10) ---------- */
   const cmp = $('#cmp');
   if (cmp) {
-    const ins = $$('.cmp-in input');
+    const MAX = 10, chips = $('#cmpchips'), q = $('#cmpq'), ac = $('#cmpac');
     const qs = new URLSearchParams(location.search);
-    const init = (qs.get('t') || 'SCHD,VIG,JEPI').toUpperCase().split(',').slice(0, 4);
-    ins.forEach((x, i) => x.value = init[i] || '');
-    async function render() {
-      const d = await load(); const by = Object.fromEntries(d.etfs.map(e => [e.s, e]));
-      const sel = ins.map(x => x.value.trim().toUpperCase()).filter(t => by[t]);
-      history.replaceState(null, '', '?t=' + sel.join(','));
-      const rowsDef = [['Price', e => e.p ? '$' + e.p.toFixed(2) : '—'], ['Today', e => `<span class="${cls(e.chg)}">${pct(e.chg, 2)}</span>`], ['1-year price return', e => `<span class="${cls(e.r1)}">${pct(e.r1)}</span>`], ['3-year (per year)', e => `<span class="${cls(e.r3)}">${pct(e.r3)}</span>`], ['5-year (per year)', e => `<span class="${cls(e.r5)}">${pct(e.r5)}</span>`], ['Dividend yield (TTM)', e => e.y ? e.y.toFixed(2) + '%' : '—'], ['Pays', e => e.f || '—'], ['Grade', e => e.g || '—'], ['Category', e => e.cn || '—'], ['Issuer', e => e.i || '—'], ['1-year trend', e => EE.spark(e.sp, 160, 40, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')]];
-      cmp.innerHTML = sel.length ? `<table class="t"><thead><tr><th style="text-align:left">Metric</th>${sel.map(t => `<th><a href="/etf/${t.toLowerCase()}" style="font-size:16px;color:#0F1A14">${t}</a><div style="font-weight:500;font-size:11.5px;max-width:180px;white-space:normal;margin-left:auto">${by[t].n}</div></th>`).join('')}</tr></thead><tbody>${rowsDef.map(r => `<tr><td>${r[0]}</td>${sel.map(t => `<td>${r[1](by[t])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p style="padding:30px;text-align:center;color:#8A948E">Type up to four tickers above to compare them.</p>';
+    let sel = (qs.get('t') || '').toUpperCase().split(',').filter(Boolean).slice(0, MAX), BY = {}, LIST = [];
+    const money = v => v == null ? '—' : v >= 1000 ? '$' + (v / 1000).toFixed(1) + 'B' : '$' + v.toFixed(0) + 'M';
+    const cols = [
+      ['Price', e => e.p, v => v == null ? '—' : '$' + v.toFixed(2), 0],
+      ['1-year', e => e.r1, v => `<span class="${cls(v)}">${pct(v)}</span>`, 1],
+      ['3-yr / yr', e => e.r3, v => `<span class="${cls(v)}">${pct(v)}</span>`, 1],
+      ['5-yr / yr', e => e.r5, v => `<span class="${cls(v)}">${pct(v)}</span>`, 1],
+      ['Yield', e => e.y, v => v ? v.toFixed(2) + '%' : '—', 1],
+      ['Fee', e => e.er, v => v == null ? '—' : v.toFixed(2) + '%', -1],
+      ['Assets', e => e.a, money, 1],
+      ['Pays', e => e.f, v => v || '—', 0],
+      ['Grade', e => e.sc, (v, e) => e.g ? `<span class="hgr ${({ A: 'ga', B: 'gb', C: 'gc', D: 'gd', F: 'gf' })[e.g[0]] || ''}" style="margin:0;height:28px;min-width:38px;font-size:13px">${e.g}</span>` : '—', 1],
+    ];
+    function draw() {
+      $('#cmpn').textContent = sel.length;
+      chips.innerHTML = sel.map(t => `<span class="cchip"><b>${t}</b><button data-x="${t}" aria-label="Remove ${t}">×</button></span>`).join('') || '<span class="cempty">No funds yet. Start typing below.</span>';
+      q.disabled = sel.length >= MAX; q.placeholder = sel.length >= MAX ? 'That is 10 funds, the maximum' : sel.length ? 'Add another ETF…' : 'Type a ticker or fund name, e.g. SCHD';
+      history.replaceState(null, '', sel.length ? '?t=' + sel.join(',') : location.pathname);
+      const rows = sel.map(t => BY[t]).filter(Boolean);
+      if (!rows.length) { cmp.innerHTML = '<div class="cmpempty"><b>Add two or more ETFs to compare them.</b><p>Try a dividend fund against a growth fund, or line up every covered call ETF you are considering.</p></div>'; $('#cmphl').innerHTML = ''; return; }
+      const best = cols.map(([, f, , dir]) => { if (!dir || rows.length < 2) return null; const vals = rows.map(f).filter(v => v != null); if (!vals.length) return null; return dir > 0 ? Math.max(...vals) : Math.min(...vals); });
+      cmp.innerHTML = `<table class="t ctab"><thead><tr><th style="text-align:left">ETF</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(e => `<tr><td style="text-align:left"><div class="tk"><span class="lg" style="--ic:${e.ic || '#13804A'}">${e.s}</span><div><b><a href="/etf/${e.s.toLowerCase()}">${e.s}</a></b><small>${e.n}</small></div></div></td>${cols.map(([, f, fmt], i) => { const v = f(e); return `<td class="${best[i] != null && v === best[i] ? 'cbest' : ''}">${fmt(v, e)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+      const hl = [['Highest yield', 'y', 1, v => v.toFixed(2) + '%'], ['Best 1-year return', 'r1', 1, v => pct(v)], ['Best 5-year return', 'r5', 1, v => pct(v) + '/yr'], ['Lowest fee', 'er', -1, v => v.toFixed(2) + '%'], ['Highest grade', 'sc', 1, (v, e) => e.g]];
+      $('#cmphl').innerHTML = rows.length < 2 ? '' : hl.map(([t, k, d, fmt]) => { const c = rows.filter(e => e[k] != null); if (!c.length) return ''; const w = c.reduce((a, b) => (d > 0 ? b[k] > a[k] : b[k] < a[k]) ? b : a); return `<a class="card" href="/etf/${w.s.toLowerCase()}"><small>${t}</small><b>${w.s}</b><em>${fmt(w[k], w)}</em></a>`; }).join('');
     }
-    ins.forEach(x => x.addEventListener('change', render));
-    const go = $('#cmpgo'); if (go) go.onclick = render;
-    render();
+    function add(t) { t = (t || '').trim().toUpperCase(); if (!BY[t] || sel.includes(t) || sel.length >= MAX) return false; sel.push(t); q.value = ''; ac.style.display = 'none'; draw(); return true; }
+    chips.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) { sel = sel.filter(t => t !== b.dataset.x); draw(); } });
+    $('#cmpclr').onclick = () => { sel = []; draw(); };
+    q.addEventListener('input', () => { const v = q.value.trim().toUpperCase(); if (!v) { ac.style.display = 'none'; return; } const m = LIST.filter(e => !sel.includes(e.s) && (e.s.startsWith(v) || e.n.toUpperCase().includes(v))).sort((a, b) => (b.s === v) - (a.s === v) || (b.s.startsWith(v)) - (a.s.startsWith(v)) || (b.a || 0) - (a.a || 0)).slice(0, 7); ac.innerHTML = m.map(e => `<a href="#" data-t="${e.s}"><b>${e.s}</b><span>${e.n}</span></a>`).join(''); ac.style.display = m.length ? 'block' : 'none'; });
+    ac.addEventListener('click', e => { const a = e.target.closest('[data-t]'); if (a) { e.preventDefault(); add(a.dataset.t); q.focus(); } });
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = ac.querySelector('[data-t]'); if (!add(q.value) && f) add(f.dataset.t); } if (e.key === 'Backspace' && !q.value && sel.length) { sel.pop(); draw(); } });
+    $('#cmpadd').onclick = e => { e.preventDefault(); const f = ac.querySelector('[data-t]'); if (!add(q.value) && f) add(f.dataset.t); q.focus(); };
+    document.addEventListener('click', e => { if (!e.target.closest('.cmpin')) ac.style.display = 'none'; });
+    load().then(d => { LIST = d.etfs; BY = Object.fromEntries(d.etfs.map(e => [e.s, e])); sel = sel.filter(t => BY[t]); draw(); });
+    draw();
   }
 
 
@@ -259,6 +282,9 @@
     const tb = $('.tbar'); if (tb) { const f = () => tb.classList.toggle('sc', scrollY > 8); f(); addEventListener('scroll', f, { passive: true }); }
   })();
 
+
+  $$('.sg>summary .sgl').forEach(a => a.addEventListener('click', e => { e.stopPropagation(); }));
+  $$('.sg>summary').forEach(sm => sm.addEventListener('click', e => { if (e.target.closest('.sgl')) return; }));
   /* ---------- homepage leaderboard tabs ---------- */
   $$('[data-tabs]').forEach(b => b.addEventListener('click', e => { const t = e.target.closest('.lbt button'); if (!t) return; $$('.lbt button', b).forEach(x => x.setAttribute('aria-selected', x === t)); $$('.lbp', b).forEach(p => p.hidden = p.dataset.p !== t.dataset.t); }));
   /* ---------- watchlist (saved in this browser) ---------- */
@@ -280,7 +306,7 @@
     const rows = list.map(t => by[t]).filter(Boolean);
     const gc = g => !g ? '' : g[0] === 'A' ? 'ga' : g[0] === 'B' ? 'gb' : g[0] === 'C' ? 'gc' : g[0] === 'D' ? 'gd' : 'gf';
     const up = rows.filter(e => (e.chg || 0) > 0).length;
-    wl.innerHTML = `<div class="tbar" style="padding:8px 4px 14px"><b>${rows.length} ETF${rows.length === 1 ? '' : 's'} · ${up} up today</b><a class="b2" href="/compare?t=${rows.slice(0, 4).map(e => e.s).join(',')}">Compare top 4</a></div><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">ETF</th><th>Grade</th><th>Price</th><th>Today</th><th>1-Year</th><th>Yield</th><th class="hm">Trend</th><th></th></tr></thead><tbody>${rows.map(e => `<tr onclick="location.href='/etf/${e.s.toLowerCase()}'" style="cursor:pointer"><td style="text-align:left"><div class="tk"><span class="lg" style="--ic:${e.ic || '#13804A'}">${e.s}</span><div><b>${e.s}</b><small>${e.n}</small></div></div></td><td>${e.g ? `<span class="hgr ${gc(e.g)}" style="margin:0;height:28px;min-width:38px;font-size:14px">${e.g}</span>` : '—'}</td><td>${e.p ? '$' + e.p.toFixed(2) : '—'}</td><td class="${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${EE.spark(e.sp, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td><td><button class="wls on" data-rm="${e.s}" aria-label="Remove ${e.s}"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
+    wl.innerHTML = `<div class="tbar" style="padding:8px 4px 14px"><b>${rows.length} ETF${rows.length === 1 ? '' : 's'} · ${up} up today</b><a class="b2" href="/compare?t=${rows.slice(0, 10).map(e => e.s).join(',')}">Compare them</a></div><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">ETF</th><th>Grade</th><th>Price</th><th>Today</th><th>1-Year</th><th>Yield</th><th class="hm">Trend</th><th></th></tr></thead><tbody>${rows.map(e => `<tr onclick="location.href='/etf/${e.s.toLowerCase()}'" style="cursor:pointer"><td style="text-align:left"><div class="tk"><span class="lg" style="--ic:${e.ic || '#13804A'}">${e.s}</span><div><b>${e.s}</b><small>${e.n}</small></div></div></td><td>${e.g ? `<span class="hgr ${gc(e.g)}" style="margin:0;height:28px;min-width:38px;font-size:14px">${e.g}</span>` : '—'}</td><td>${e.p ? '$' + e.p.toFixed(2) : '—'}</td><td class="${cls(e.chg)}">${pct(e.chg, 2)}</td><td class="${cls(e.r1)}">${pct(e.r1)}</td><td>${e.y ? e.y.toFixed(2) + '%' : '—'}</td><td class="hm" style="width:110px">${EE.spark(e.sp, 110, 30, (e.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}</td><td><button class="wls on" data-rm="${e.s}" aria-label="Remove ${e.s}"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button></td></tr>`).join('')}</tbody></table></div>`;
     wl.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); wlSet(wlGet().filter(x => x !== b.dataset.rm)); b.closest('tr').remove(); }));
   })();
 
@@ -310,12 +336,14 @@
 
   /* ---------- make tables fit on phones: compact first, stack into cards if still too wide ---------- */
   function fitTables() {
-    const small = innerWidth <= 700;
     document.querySelectorAll('.tbw table, table.t2').forEach(t => {
-      if (!small) { t.classList.remove('stk'); return; }
       const w = t.closest('.tbw') || t.parentElement;
-      if (t.classList.contains('stk')) { const c0 = t.tBodies[0] && t.tBodies[0].rows[0] && t.tBodies[0].rows[0].cells[0]; if (!c0 || c0.dataset.l !== undefined) return; t.classList.remove('stk'); }
+      if (t.classList.contains('stk')) { const c0 = t.tBodies[0] && t.tBodies[0].rows[0] && t.tBodies[0].rows[0].cells[0]; if (c0 && c0.dataset.l !== undefined && t.dataset.fw == w.clientWidth) return; t.classList.remove('stk'); }
+      t.classList.remove('cpt'); t.dataset.fw = w.clientWidth;
       if (t.scrollWidth <= w.clientWidth + 2) return;
+      t.classList.add('cpt');
+      if (t.scrollWidth <= w.clientWidth + 2) return;
+      t.classList.remove('cpt');
       const hs = t.tHead ? [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent.trim()) : [];
       [...t.tBodies].forEach(b => [...b.rows].forEach(r => {
         let lead = [...r.cells].find(c => c.querySelector('.tk,a[href^="/etf/"]')) || r.cells[0];
