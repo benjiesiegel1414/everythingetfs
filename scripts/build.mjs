@@ -1312,39 +1312,225 @@ simple('terms/index.html', 'Terms of Use | EverythingETFs', 'The terms that appl
 <p>We may update these terms at any time. Continued use of the site means you accept the current terms.</p>
 <h2>Contact</h2>
 <p>Questions about these terms? Email business@topdividendetfs.com</p>`);
-write('advertise/index.html', page({ title: 'Advertise on EverythingETFs: Be the Only Advertiser on the Site', desc: `One exclusive sponsor across every page of EverythingETFs: ${N.toLocaleString()} ETF pages, guides, lists and the daily blog. $999 a month.`, canon: '/advertise' },
-  `<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Advertise</div><h1>Be the only advertiser on EverythingETFs</h1><p>One sponsor. Every display placement on every page. Investors see your fund at the exact moment they're researching which ETF to buy.</p></div></div>
-<div class="w" style="margin-top:30px">
-<div class="adv"><div class="advp"><span class="gt">Exclusive sitewide sponsorship</span><div class="price"><b>$999</b><span>/ month</span></div><p>You are the <b>only</b> display advertiser on the entire site. No rotation, no competitors next to your fund.</p><ul><li>Top banner on every page</li><li>Bottom banner on every page</li><li>Sidebar placement on all ${N.toLocaleString()} ETF pages, every guide and every blog post</li><li>Clickable straight to your fund page or landing page</li><li>Swap creative any time</li></ul><a class="k" href="mailto:business@topdividendetfs.com?subject=EverythingETFs%20sponsorship">Book the spot</a><small>Or email business@topdividendetfs.com</small></div>
-<div class="advs"><div><b>${N.toLocaleString()}</b><span>ETF pages, one for every U.S.-listed fund</span></div><div><b>${RATED.length.toLocaleString()}</b><span>funds graded every week</span></div><div><b>Daily</b><span>new blog post and fresh data</span></div><div><b>1</b><span>advertiser at a time, first come, first served</span></div></div></div>
-${(() => {
-  const D = GA_DATA.days.slice(-90), T = GA_DATA.tot, n = v => Math.round(v).toLocaleString(), usd = v => '$' + Math.round(v).toLocaleString();
-  const CPC = [['ETF keywords', 2.83, 'Average price paid per click on ETF-related search keywords, from an academic study of 1,778 U.S. ETFs.'], ['All-industry average', 5.26, 'Average Google Ads search cost per click across all industries in 2025 (WordStream / LocaliQ benchmarks).'], ['Finance keywords', 6.43, 'Median Google Ads cost per click for finance keywords in 2025 (Backlinko analysis).']];
-  const since = D.length ? new Date(D[0].d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : null;
-  const upd = GA_DATA.updated ? new Date(GA_DATA.updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : UPD;
-  if (!D.length) return `<div class="card trf" style="margin-top:34px"><span class="lbadge">Live traffic</span><h2>Real traffic numbers, straight from Google Analytics</h2><p style="color:#56625B">This section fills in automatically with daily visitors, page views and events. The first numbers post within a day.</p></div>`;
-  const t30 = T['30d'] || D.slice(-30).reduce((a, x) => ({ v: a.v + x.v, s: a.s + x.s, pv: a.pv + x.pv, ev: a.ev + x.ev }), { v: 0, s: 0, pv: 0, ev: 0 });
-  const W = 800, H = 250, mx = Math.max(...D.map(x => x.pv), 1), SL = Math.max(D.length, 14), OFF = SL - D.length, bw = W / SL, Y = v => H - 6 - v / mx * (H - 26);
-  const bars = D.map((x, i) => `<rect x="${((i + OFF) * bw + bw * .14).toFixed(1)}" y="${Y(x.pv).toFixed(1)}" width="${(bw * .72).toFixed(1)}" height="${(H - 6 - Y(x.pv)).toFixed(1)}" rx="${Math.min(4, bw * .2).toFixed(1)}" fill="#7FDDA6"><title>${x.d}: ${n(x.pv)} page views, ${n(x.v)} visitors, ${n(x.ev)} events</title></rect>`).join('');
-  const line = D.map((x, i) => (i ? 'L' : 'M') + ((i + OFF) * bw + bw / 2).toFixed(1) + ' ' + Y(x.v).toFixed(1)).join('');
-  const dots = D.length <= 31 ? D.map((x, i) => `<circle cx="${((i + OFF) * bw + bw / 2).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="4" fill="#0F1A14" stroke="#fff" stroke-width="2"/>`).join('') : '';
-  const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const rows = [[GA_DATA.days.length < 7 ? 'Since tracking began' : 'Last 7 days', T['7d']], ['Last 30 days', GA_DATA.days.length > 7 ? T['30d'] : null], ['Last 90 days', GA_DATA.days.length > 30 ? T['90d'] : null]].filter(r => r[1]);
-  return `<div class="trf" style="margin-top:44px"><div class="sh" style="text-align:left"><span class="lbadge">Live traffic · updated ${upd}</span><h2>Real traffic numbers, straight from Google Analytics</h2><p>No estimates and no screenshots. These numbers are pulled from our Google Analytics every morning. Tracking began ${since}.</p></div>
-<div class="trfk"><div><small>${GA_DATA.days.length < 30 ? 'Visitors so far' : 'Visitors, last 30 days'}</small><b>${n(t30.v)}</b></div><div><small>Page views</small><b>${n(t30.pv)}</b></div><div><small>Events (clicks, searches, tool use)</small><b>${n(t30.ev)}</b></div><div><small>Pages per visitor</small><b>${t30.v ? (t30.pv / t30.v).toFixed(1) : '0'}</b></div></div>
-<div class="card" style="margin-top:16px"><div class="sh2"><h3>Daily traffic</h3><div class="trfl"><span><i style="background:#7FDDA6"></i>Page views</span><span><i style="background:#0F1A14;border-radius:50%"></i>Visitors</span></div></div><div class="trfc"><span class="trfy">${n(mx)}</span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily page views and visitors"><line x1="0" x2="${W}" y1="${H - 6}" y2="${H - 6}" stroke="#DDE5E0"/><line x1="0" x2="${W}" y1="${Y(mx / 2)}" y2="${Y(mx / 2)}" stroke="#EEF2EF" stroke-dasharray="4 4"/>${bars}<path d="${line}" fill="none" stroke="#0F1A14" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots}</svg><div class="trfx"><span>${OFF ? '' : fmtD(D[0].d)}</span><span>${fmtD(D[D.length - 1].d)}</span></div></div></div>
-<div class="card" style="margin-top:16px"><div class="sh2"><h3>The traffic, and what it would cost to buy</h3><span style="color:#8A948E;font-size:13px">Visits multiplied by typical search ad prices</span></div><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">Period</th><th>Visitors</th><th>Visits</th><th>Page views</th><th>Events</th>${CPC.map(c => `<th>At $${c[1].toFixed(2)} a click</th>`).join('')}</tr></thead><tbody>${rows.map(([l, t]) => `<tr><td style="text-align:left"><b>${l}</b></td><td>${n(t.v)}</td><td>${n(t.s)}</td><td>${n(t.pv)}</td><td>${n(t.ev)}</td>${CPC.map(c => `<td><b>${usd(t.s * c[1])}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>
-<ul class="trfn">${CPC.map(c => `<li><b>$${c[1].toFixed(2)} (${c[0]}):</b> ${c[2]}</li>`).join('')}</ul><p class="fine" style="margin-top:10px">ETF investors are expensive to reach because one new investor can be worth years of fund fees. The dollar figures show what the same number of visits would cost at each search ad price. They are a comparison, not a promise of results, and click prices vary by keyword.</p></div></div>`;
-})()}
-<h2 style="margin-top:46px;font-size:28px">Where your ad shows up</h2>
-<div class="advm"><div class="mock"><div class="mb"><i></i><i></i><i></i></div><div class="mh">everythingetfs.com/etf/…</div><div class="ms top">Your banner: top of every page</div><div class="mrow"><div class="mmain"><span></span><span></span><span class="s"></span><span></span><span class="s"></span></div><div class="mside">Your sidebar ad</div></div><div class="ms">Your banner: bottom of every page</div></div>
-<div class="advl"><div><b>1. Top banner</b><p>Above the content on every page: fund pages, the directory, categories, top-rated lists, guides and blog posts.</p></div><div><b>2. Sidebar</b><p>Next to the price chart and grade on every ETF page, and beside every guide and blog post.</p></div><div><b>3. Bottom banner</b><p>Catches readers who finished the page and are deciding what to do next.</p></div></div></div>
-<div class="card prose" style="margin-top:34px;max-width:900px">
-<h2>Why sponsors like EverythingETFs</h2>
-<ul><li><b>High intent.</b> People don't land on an ETF page by accident. They're comparing funds and getting ready to buy.</li><li><b>Every fund, every category.</b> Covered call, dividend, growth, bonds, crypto, international. Wherever your investors are looking, you're there.</li><li><b>Part of a bigger network.</b> EverythingETFs is built by the team behind TopDividendETFs, WeeklyETFs, MonthlyETFs and the @DevotedDividend audience on X and YouTube. Many sponsors across our network have renewed several times.</li><li><b>Clean and labeled.</b> Sponsored placements are clearly marked, and they never change a fund's grade or ranking. That's what keeps readers trusting the site, and your ad.</li></ul>
-<h2>How it works</h2>
-<ol><li>Email us to check availability. It's first come, first served.</li><li>Send your banner creative and the link you want.</li><li>We invoice you, and your ads go live across the whole site.</li></ol>
-<p>Want more than display? We also offer sponsored fund deep dives on the blog and promotion across our network. Ask us about bundles.</p></div></div>`));
+const ADV_CSS = `<style>
+.avh{overflow:hidden!important;padding-bottom:86px}
+.avh .avgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(127,221,166,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(127,221,166,.07) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 80% 70% at 60% 30%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 80% 70% at 60% 30%,#000 20%,transparent 75%);animation:avdrift 26s linear infinite;pointer-events:none}
+.avh .avglow{position:absolute;width:520px;height:520px;border-radius:50%;right:-80px;top:-120px;background:radial-gradient(circle,rgba(32,178,107,.5),transparent 65%);filter:blur(10px);animation:avpulse 7s ease-in-out infinite;pointer-events:none}
+.avh .avglow.b{left:-180px;right:auto;top:auto;bottom:-260px;background:radial-gradient(circle,rgba(255,213,74,.16),transparent 65%);animation-delay:-3s}
+@keyframes avdrift{to{background-position:44px 44px}}
+@keyframes avpulse{0%,100%{opacity:.65;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
+.avhw{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:44px;align-items:center;padding-top:26px}
+.avpill{display:inline-flex;align-items:center;gap:9px;margin-top:16px;background:rgba(127,221,166,.12);border:1px solid rgba(127,221,166,.3);color:#BFF0D3;font-size:13px;font-weight:700;border-radius:99px;padding:7px 14px}
+.avpill i{width:8px;height:8px;border-radius:50%;background:#4AE38F;box-shadow:0 0 0 0 rgba(74,227,143,.7);animation:avping 1.8s infinite}
+@keyframes avping{70%{box-shadow:0 0 0 10px rgba(74,227,143,0)}100%{box-shadow:0 0 0 0 rgba(74,227,143,0)}}
+.avh h1{font-size:clamp(38px,5vw,66px);line-height:1.02;letter-spacing:-.045em;font-weight:800;margin-top:18px;color:#fff}
+.avh h1 em{font-style:normal;background:linear-gradient(100deg,#7FDDA6,#FFD54A 55%,#7FDDA6);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:avshine 6s linear infinite}
+@keyframes avshine{to{background-position:-200% 0}}
+.avh .avsub{color:#C9D6CE;font-size:18px;line-height:1.55;margin-top:18px;max-width:520px}
+.avcta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.avb{display:inline-flex;align-items:center;gap:10px;background:#FFD54A;color:#0F1A14!important;font-weight:800;border-radius:99px;padding:14px 24px;font-size:16px;box-shadow:0 10px 30px rgba(255,213,74,.3);transition:transform .15s,box-shadow .2s}
+.avb:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(255,213,74,.42)}
+.avb svg{transition:transform .2s}.avb:hover svg{transform:translateX(4px)}
+.avb2{display:inline-flex;align-items:center;gap:8px;color:#fff!important;font-weight:700;border-radius:99px;padding:14px 22px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);transition:background .2s}
+.avb2:hover{background:rgba(255,255,255,.14)}
+.avmini{display:flex;gap:26px;flex-wrap:wrap;margin-top:30px;color:#9FB3A7;font-size:13.5px}
+.avmini b{display:block;color:#fff;font-size:24px;letter-spacing:-.03em}
+.avhl>*{opacity:0;animation:avup .7s cubic-bezier(.2,.7,.2,1) forwards}
+.avhl>*:nth-child(2){animation-delay:.08s}.avhl>*:nth-child(3){animation-delay:.16s}.avhl>*:nth-child(4){animation-delay:.24s}.avhl>*:nth-child(5){animation-delay:.32s}.avhl>*:nth-child(6){animation-delay:.4s}
+@keyframes avup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.avhr{position:relative;opacity:0;animation:avin .9s .25s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes avin{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+.avwin{background:#fff;border-radius:20px;padding:12px;box-shadow:0 40px 90px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12);transform:perspective(1400px) rotateY(-7deg) rotateX(3deg);animation:avfloat 8s ease-in-out infinite}
+@keyframes avfloat{0%,100%{transform:perspective(1400px) rotateY(-7deg) rotateX(3deg) translateY(0)}50%{transform:perspective(1400px) rotateY(-5deg) rotateX(2deg) translateY(-10px)}}
+.avbar{display:flex;align-items:center;gap:6px;margin-bottom:10px}.avbar i{width:9px;height:9px;border-radius:50%;background:#E3E9E5}.avbar span{flex:1;margin-left:8px;background:#F1F5F2;border-radius:99px;font-size:11px;color:#8A948E;padding:5px 12px}
+.avslot{position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(120deg,#FFE48A,#FFD54A);color:#3D2F00;font-weight:800;font-size:12.5px;display:grid;place-items:center;text-align:center;padding:13px 10px;animation:avslot 6s infinite}
+.avslot::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-120%);animation:avsweep 6s infinite}
+.avslot.s2,.avslot.s2::after{animation-delay:2s}.avslot.s3,.avslot.s3::after{animation-delay:4s}
+@keyframes avslot{0%,100%{box-shadow:0 0 0 0 rgba(255,213,74,0)}8%{box-shadow:0 0 0 5px rgba(255,213,74,.55),0 10px 26px rgba(255,190,20,.45)}30%{box-shadow:0 0 0 0 rgba(255,213,74,0)}}
+@keyframes avsweep{0%{transform:translateX(-120%)}22%,100%{transform:translateX(120%)}}
+.avslot small{display:block;font-weight:600;font-size:10.5px;opacity:.7;margin-top:1px}
+.avbody{display:grid;grid-template-columns:minmax(0,1fr) 34%;gap:10px;margin:10px 0}
+.avfund{background:#F6FAF7;border-radius:12px;padding:12px}
+.avfund .tk{display:flex;align-items:center;gap:8px}.avfund .tk b{background:#0F1A14;color:#fff;border-radius:8px;font-size:11px;padding:4px 7px}.avfund .tk span{height:8px;border-radius:9px;background:#DDE5E0;flex:1;max-width:120px}.avfund .tk em{margin-left:auto;font-style:normal;background:#13804A;color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:800}
+.avfund svg{width:100%;height:92px;display:block;margin-top:8px}
+.avfund svg .ln{stroke-dasharray:520;stroke-dashoffset:520;animation:avdraw 2.4s .7s ease-out forwards}
+.avfund svg .ar{opacity:0;animation:avfade 1.2s 2.2s forwards}
+@keyframes avdraw{to{stroke-dashoffset:0}}@keyframes avfade{to{opacity:1}}
+.avfund .rows span{display:block;height:7px;border-radius:9px;background:#E6ECE8;margin-top:7px}.avfund .rows span:nth-child(2){width:72%}.avfund .rows span:nth-child(3){width:86%}
+.avslot.side{height:100%;align-content:center}
+.avchip{position:absolute;background:#0F1A14;color:#fff;border:1px solid rgba(127,221,166,.35);border-radius:14px;padding:10px 14px;font-size:12.5px;font-weight:700;box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;align-items:center;gap:9px;animation:avbob 5s ease-in-out infinite;z-index:3}
+.avchip b{color:#7FDDA6;font-size:18px;letter-spacing:-.02em}
+.avchip.c1{left:-30px;top:-20px}.avchip.c2{right:-14px;bottom:-18px;animation-delay:-2.5s}
+@keyframes avbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.avstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-radius:24px;box-shadow:0 24px 60px rgba(15,26,20,.14);margin-top:-52px;position:relative;z-index:6;overflow:hidden}
+.avstats>div{padding:24px 26px;border-left:1px solid #E8EEEA}.avstats>div:first-child{border-left:0}
+.avstats b{display:block;font-size:38px;letter-spacing:-.04em;line-height:1}.avstats span{display:block;color:#56625B;font-size:13.5px;margin-top:8px;line-height:1.4}
+.w.avx{z-index:6}.avx section{margin-top:84px}
+.avey{display:inline-block;color:#13804A;font-weight:800;font-size:12.5px;letter-spacing:.09em;text-transform:uppercase}
+.avx h2.avt{font-size:clamp(30px,3.6vw,46px);letter-spacing:-.04em;line-height:1.06;font-weight:800;margin-top:10px;max-width:760px}
+.avx p.avl{color:#56625B;font-size:17px;line-height:1.6;margin-top:14px;max-width:660px}
+.avvs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:34px}
+.avvs>div{border-radius:26px;padding:28px;background:#fff;box-shadow:0 14px 34px rgba(15,26,20,.06)}
+.avvs>div.us{background:linear-gradient(155deg,#0C1712,#12301F);color:#fff;box-shadow:0 26px 60px rgba(15,60,35,.35);position:relative;overflow:hidden}
+.avvs h3{font-size:21px;letter-spacing:-.02em}.avvs p{color:#56625B;font-size:14.5px;margin-top:8px;line-height:1.55}.avvs .us p{color:#B9CCBF}
+.avrot{height:62px;border-radius:14px;background:#F1F5F2;margin-top:20px;overflow:hidden;position:relative;border:1px dashed #CBD6CF}
+.avrot ul{list-style:none;margin:0;padding:0;animation:avroll 8s cubic-bezier(.7,0,.3,1) infinite}
+.avrot li{height:62px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#8A948E}.avrot li.me{color:#0F1A14;background:#FFE48A}
+@keyframes avroll{0%,20%{transform:translateY(0)}25%,45%{transform:translateY(-62px)}50%,70%{transform:translateY(-124px)}75%,95%{transform:translateY(-186px)}100%{transform:translateY(-248px)}}
+.avrot.solo{background:linear-gradient(120deg,#FFE48A,#FFD54A);border:0;display:grid;place-items:center;font-weight:800;color:#3D2F00;font-size:15px}
+.avrot.solo::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);animation:avsweep 4s infinite}
+.avmeter{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:13px;font-weight:700}.avmeter div{flex:1;height:10px;border-radius:9px;background:#E6ECE8;overflow:hidden}.avmeter div i{display:block;height:100%;border-radius:9px;background:#B8C4BC;width:0;transition:width 1.4s cubic-bezier(.2,.7,.2,1) .2s}
+.us .avmeter div{background:rgba(255,255,255,.14)}.us .avmeter div i{background:linear-gradient(90deg,#20B26B,#7FDDA6)}
+.in .avmeter div i{width:var(--v)}
+.avpl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+.avpl>div{background:#fff;border-radius:24px;padding:18px;box-shadow:0 14px 34px rgba(15,26,20,.06);transition:transform .25s,box-shadow .25s}
+.avpl>div:hover{transform:translateY(-5px);box-shadow:0 26px 54px rgba(15,26,20,.12)}
+.avpm{background:#F6FAF7;border-radius:16px;padding:12px;display:grid;gap:7px;height:170px;grid-template-rows:auto 1fr auto}
+.avpm span{border-radius:8px;background:#E3EAE6;min-height:20px}.avpm .mid{display:grid;grid-template-columns:1fr 32%;gap:7px}.avpm .mid span{min-height:0}
+.avpm .on{background:linear-gradient(120deg,#FFE48A,#FFD54A);box-shadow:0 0 0 3px rgba(255,213,74,.35);display:grid;place-items:center;font-size:11px;font-weight:800;color:#3D2F00}
+.avpl h3{font-size:18px;margin-top:16px;letter-spacing:-.02em}.avpl p{color:#56625B;font-size:14.5px;margin-top:6px;line-height:1.55}
+.avpl .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#E3F5EA;color:#13804A;font-size:12px;font-weight:800;margin-right:8px;vertical-align:2px}
+.avtr{background:linear-gradient(160deg,#0B1510,#10261B 60%,#0E1913);border-radius:32px;padding:38px;color:#fff;position:relative;overflow:hidden;margin-top:34px}
+.avtr::before{content:'';position:absolute;width:480px;height:480px;right:-140px;top:-200px;border-radius:50%;background:radial-gradient(circle,rgba(32,178,107,.35),transparent 65%);pointer-events:none}
+.avlive{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#BFF0D3}.avlive i{width:8px;height:8px;border-radius:50%;background:#4AE38F;animation:avping 1.8s infinite}
+.avtr h3{font-size:26px;letter-spacing:-.03em;margin-top:10px;position:relative}.avtr>p{color:#A8BCB0;font-size:14.5px;margin-top:6px;position:relative}
+.avk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px;position:relative}
+.avk>div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:18px 20px;backdrop-filter:blur(6px)}
+.avk small{display:block;color:#A8BCB0;font-size:12.5px}.avk b{font-size:36px;letter-spacing:-.03em;color:#7FDDA6;line-height:1.15}
+.avch{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:20px;margin-top:12px;position:relative}
+.avch .hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#A8BCB0}.avch .hd b{color:#fff;font-size:16px}
+.avch .avlg{display:flex;gap:16px}.avch .avlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:#3ECF8A}.avch .avlg span+span i{border-radius:50%;background:#fff}
+.avch svg{width:100%;height:240px;display:block;margin-top:12px}
+.avch svg rect{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.in .avch svg rect{transform:none}
+.avch .ax{display:flex;justify-content:space-between;font-size:12px;color:#8FA398;margin-top:6px}
+.avcost{background:#fff;border-radius:24px;padding:24px;box-shadow:0 14px 34px rgba(15,26,20,.06);margin-top:16px}
+.avcost h3{font-size:20px;letter-spacing:-.02em}.avcost>p{color:#56625B;font-size:14px;margin-top:4px}
+.avsrc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.avsrc div{background:#F6FAF7;border-radius:16px;padding:14px 16px;font-size:13px;color:#56625B;line-height:1.5}.avsrc b{display:block;color:#0F1A14;font-size:22px;letter-spacing:-.02em}.avsrc em{font-style:normal;font-weight:700;color:#13804A;display:block;margin-bottom:2px}
+.avwhy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:34px}
+.avwhy>div{background:#fff;border-radius:24px;padding:26px;box-shadow:0 14px 34px rgba(15,26,20,.06);display:flex;gap:16px;transition:transform .25s}
+.avwhy>div:hover{transform:translateY(-4px)}
+.avwhy .ic{flex:none;width:48px;height:48px;border-radius:14px;background:linear-gradient(140deg,#E3F5EA,#C9EDD8);display:grid;place-items:center;color:#13804A}
+.avwhy h3{font-size:18px;letter-spacing:-.02em}.avwhy p{color:#56625B;font-size:14.5px;margin-top:6px;line-height:1.55}
+.avpr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:34px;align-items:stretch}
+.avcard{position:relative;border-radius:30px;padding:2px;background:conic-gradient(from var(--a,0deg),#20B26B,#FFD54A,#20B26B,#0F1A14,#20B26B);animation:avspin 6s linear infinite}
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes avspin{to{--a:360deg}}
+.avcard>div{background:#0F1A14;border-radius:28px;padding:34px;color:#fff;height:100%}
+.avcard .avey{color:#7FDDA6}
+.avcard .price{display:flex;align-items:baseline;gap:8px;margin-top:10px}.avcard .price b{font-size:72px;letter-spacing:-.05em;line-height:1}.avcard .price span{color:#A8BCB0;font-size:17px}
+.avcard p{color:#C9D6CE;font-size:15px;margin-top:10px;line-height:1.55}
+.avcard ul.inc{list-style:none;margin:20px 0 26px;padding:0;display:grid;gap:11px}
+.avcard ul.inc li{display:flex;gap:11px;font-size:15px;line-height:1.45;align-items:flex-start}
+.avcard ul.inc li::before{content:'';flex:none;width:20px;height:20px;border-radius:50%;margin-top:1px;background:#20B26B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px}
+.avcard small{display:block;color:#8FA398;font-size:13px;margin-top:14px}
+.avsteps{background:#fff;border-radius:30px;padding:34px;box-shadow:0 14px 34px rgba(15,26,20,.06)}
+.avsteps h3{font-size:24px;letter-spacing:-.03em}
+.avsteps ol.st{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:0}
+.avsteps ol.st li{position:relative;padding:0 0 26px 58px}.avsteps ol.st li:last-child{padding-bottom:0}
+.avsteps ol.st li::before{content:attr(data-n);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:#0F1A14;color:#7FDDA6;font-weight:800;display:grid;place-items:center}
+.avsteps ol.st li::after{content:'';position:absolute;left:19px;top:44px;bottom:4px;width:2px;background:linear-gradient(#20B26B,#E3F5EA)}.avsteps ol.st li:last-child::after{display:none}
+.avsteps ol.st b{display:block;font-size:17px}.avsteps ol.st span{display:block;color:#56625B;font-size:14.5px;margin-top:4px;line-height:1.55}
+.avsteps .more{margin-top:24px;background:#F6FAF7;border-radius:16px;padding:16px 18px;font-size:14.5px;color:#56625B;line-height:1.55}.avsteps .more b{color:#0F1A14}
+.avfaq{display:grid;gap:10px;margin-top:30px;max-width:860px}
+.avfaq details{background:#fff;border-radius:18px;box-shadow:0 8px 22px rgba(15,26,20,.05);padding:0 22px}
+.avfaq summary{cursor:pointer;font-weight:700;font-size:16.5px;padding:18px 30px 18px 0;list-style:none;position:relative}.avfaq summary::-webkit-details-marker{display:none}
+.avfaq summary::after{content:'+';position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:24px;font-weight:500;color:#13804A;transition:transform .2s}
+.avfaq details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+.avfaq details p{color:#56625B;font-size:15px;line-height:1.6;padding:0 0 18px}
+.avend{margin-top:84px;border-radius:34px;padding:56px 34px;text-align:center;color:#fff;background:radial-gradient(700px 300px at 50% 0%,rgba(32,178,107,.5),transparent 70%),#0E1913;position:relative;overflow:hidden}
+.avend h2{font-size:clamp(30px,4vw,50px);letter-spacing:-.04em;line-height:1.05;font-weight:800}.avend p{color:#C9D6CE;font-size:17px;margin:14px auto 26px;max-width:560px;line-height:1.55}
+.avend small{display:block;color:#9FB3A7;margin-top:16px;font-size:14px}.avend small a{color:#7FDDA6}
+.avx [data-rv]{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}.avx [data-rv].in{opacity:1;transform:none}
+.avx.nomo [data-rv]{opacity:1;transform:none}
+@media(max-width:1100px){.avhw{grid-template-columns:minmax(0,1fr)}.avhr{max-width:560px}.avchip.c1{left:-8px}.avchip.c2{right:-6px}}
+@media(max-width:900px){.avstats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.avstats>div:nth-child(3){border-left:0}.avstats>div:nth-child(n+3){border-top:1px solid #E8EEEA}.avvs,.avpl,.avwhy,.avpr,.avsrc{grid-template-columns:minmax(0,1fr)}.avk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.avx section{margin-top:60px}}
+@media(max-width:700px){.avh{padding-bottom:70px}.avwin{transform:none;animation:none}.avchip.c1{left:6px;top:-16px}.avchip.c2{right:6px}.avtr{padding:22px;border-radius:24px}.avstats b{font-size:30px}.avstats>div{padding:18px}.avk b{font-size:28px}.avch svg{height:190px}.avcard>div,.avsteps{padding:24px}.avcard .price b{font-size:58px}.avend{padding:40px 20px}.avmini{gap:18px}.avcost{padding:18px}}
+@media(prefers-reduced-motion:reduce){.avh *,.avx *{animation:none!important}.avhl>*,.avhr{opacity:1}.avx [data-rv]{opacity:1;transform:none}.avfund svg .ln{stroke-dashoffset:0}.avfund svg .ar{opacity:1}.avch svg rect{transform:none}.avmeter div i{width:var(--v)}}
+</style>`;
+const ADV_JS = `<script>(function(){var r=document.querySelector('.avx');if(!r)return;if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){r.classList.add('nomo');return}
+function cu(b){var raw=b.getAttribute('data-cu'),end=parseFloat(raw),dec=(raw.split('.')[1]||'').length,pre=b.getAttribute('data-pre')||'',suf=b.getAttribute('data-suf')||'',t0=performance.now();(function s(t){var k=Math.min(1,(t-t0)/1100),v=end*(1-Math.pow(1-k,3));b.textContent=pre+(dec?v.toFixed(dec):Math.round(v).toLocaleString())+suf;if(k<1)requestAnimationFrame(s)})(t0)}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;e.target.classList.add('in');io.unobserve(e.target);e.target.querySelectorAll('[data-cu]').forEach(cu)})},{rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.avx [data-rv]').forEach(function(el,i){el.style.transitionDelay=(el.getAttribute('data-d')||0)+'ms';io.observe(el)})})();</script>`;
+{
+  const MAIL = 'mailto:business@topdividendetfs.com?subject=EverythingETFs%20sponsorship';
+  const ARW = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
+  const IC = {
+    intent: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
+    all: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+    net: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5l-5.5 4.5M12 11.5l5.5 4.5"/></svg>',
+    clean: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>'
+  };
+  const traffic = (() => {
+    const D = GA_DATA.days.slice(-90), T = GA_DATA.tot, n = v => Math.round(v).toLocaleString(), usd = v => '$' + Math.round(v).toLocaleString();
+    const CPC = [['ETF keywords', 2.83, 'Average price paid per click on ETF-related search keywords, from an academic study of 1,778 U.S. ETFs.'], ['All-industry average', 5.26, 'Average Google Ads search cost per click across all industries in 2025 (WordStream / LocaliQ benchmarks).'], ['Finance keywords', 6.43, 'Median Google Ads cost per click for finance keywords in 2025 (Backlinko analysis).']];
+    const src = `<div class="avsrc">${CPC.map(c => `<div><b>$${c[1].toFixed(2)}</b><em>${c[0]}</em>${c[2]}</div>`).join('')}</div>`;
+    const head = `<span class="avey">The audience</span><h2 class="avt">Real traffic numbers, straight from Google Analytics</h2><p class="avl">No estimates and no screenshots. These numbers come from our Google Analytics every morning, so you always see exactly what you're buying.</p>`;
+    if (!D.length) return `${head}<div class="avtr" data-rv><span class="avlive"><i></i>Live traffic</span><h3>First numbers post within a day</h3><p>This section fills in automatically with daily visitors, page views and events.</p></div>`;
+    const since = new Date(D[0].d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    const upd = GA_DATA.updated ? new Date(GA_DATA.updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : UPD;
+    const t30 = T['30d'] || D.slice(-30).reduce((a, x) => ({ v: a.v + x.v, s: a.s + x.s, pv: a.pv + x.pv, ev: a.ev + x.ev }), { v: 0, s: 0, pv: 0, ev: 0 });
+    const W = 800, H = 240, mx = Math.max(...D.map(x => x.pv), 1), SL = Math.max(D.length, 14), OFF = SL - D.length, bw = W / SL, Y = v => H - 6 - v / mx * (H - 26);
+    const bars = D.map((x, i) => `<rect x="${((i + OFF) * bw + bw * .16).toFixed(1)}" y="${Y(x.pv).toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${(H - 6 - Y(x.pv)).toFixed(1)}" rx="${Math.min(5, bw * .2).toFixed(1)}" fill="url(#avg)" style="transition-delay:${Math.min(i * 25, 900)}ms"><title>${x.d}: ${n(x.pv)} page views, ${n(x.v)} visitors, ${n(x.ev)} events</title></rect>`).join('');
+    const pts = D.map((x, i) => [((i + OFF) * bw + bw / 2).toFixed(1), Y(x.v).toFixed(1)]);
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join('');
+    const dots = D.length <= 31 ? pts.map(p => `M${p[0]} ${p[1]}h0`).join('') : '';
+    const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const rows = [[GA_DATA.days.length < 7 ? 'Since tracking began' : 'Last 7 days', T['7d']], ['Last 30 days', GA_DATA.days.length > 7 ? T['30d'] : null], ['Last 90 days', GA_DATA.days.length > 30 ? T['90d'] : null]].filter(r => r[1]);
+    const ppv = t30.v ? (t30.pv / t30.v).toFixed(1) : '0';
+    return `${head}
+<div class="avtr" data-rv><span class="avlive"><i></i>Live · updated ${upd}</span><h3>${GA_DATA.days.length < 30 ? 'Traffic since tracking began on ' + since : 'The last 30 days'}</h3><p>EverythingETFs is a brand-new site, and this chart fills in day by day as it grows.</p>
+<div class="avk"><div><small>Visitors</small><b data-cu="${Math.round(t30.v)}">${n(t30.v)}</b></div><div><small>Page views</small><b data-cu="${Math.round(t30.pv)}">${n(t30.pv)}</b></div><div><small>Events (clicks, searches, tool use)</small><b data-cu="${Math.round(t30.ev)}">${n(t30.ev)}</b></div><div><small>Pages per visitor</small><b data-cu="${ppv}">${ppv}</b></div></div>
+<div class="avch"><div class="hd"><b>Daily traffic</b><div class="avlg"><span><i></i>Page views</span><span><i></i>Visitors</span></div></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily page views and visitors"><defs><linearGradient id="avg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FDDA6"/><stop offset="1" stop-color="#1E9E60"/></linearGradient></defs><line x1="0" x2="${W}" y1="${H - 6}" y2="${H - 6}" stroke="rgba(255,255,255,.16)" vector-effect="non-scaling-stroke"/><line x1="0" x2="${W}" y1="${Y(mx / 2)}" y2="${Y(mx / 2)}" stroke="rgba(255,255,255,.1)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><line x1="0" x2="${W}" y1="${Y(mx)}" y2="${Y(mx)}" stroke="rgba(255,255,255,.1)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${bars}<path d="${line}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${dots ? `<path d="${dots}" fill="none" stroke="#0E1913" stroke-width="13" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${dots}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}</svg><div class="ax"><span>${OFF ? 'Peak day: ' + n(mx) + ' page views' : fmtD(D[0].d)}</span><span>${fmtD(D[D.length - 1].d)}</span></div></div></div>
+<div class="avcost" data-rv><h3>What this traffic would cost to buy</h3><p>Visits multiplied by what advertisers typically pay per click on search ads.</p><div class="tbw" style="margin-top:10px"><table class="t"><thead><tr><th style="text-align:left">Period</th><th>Visitors</th><th>Visits</th><th>Page views</th><th>Events</th>${CPC.map(c => `<th>At $${c[1].toFixed(2)} a click</th>`).join('')}</tr></thead><tbody>${rows.map(([l, t]) => `<tr><td style="text-align:left"><b>${l}</b></td><td>${n(t.v)}</td><td>${n(t.s)}</td><td>${n(t.pv)}</td><td>${n(t.ev)}</td>${CPC.map(c => `<td><b>${usd(t.s * c[1])}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>${src}<p class="fine">ETF investors are expensive to reach because one new investor can be worth years of fund fees. The dollar figures show what the same number of visits would cost at each search ad price. They are a comparison, not a promise of results, and click prices vary by keyword.</p></div>`;
+  })();
+  const pm = on => `<div class="avpm"><span class="${on === 1 ? 'on' : ''}">${on === 1 ? 'Your banner' : ''}</span><div class="mid"><span></span><span class="${on === 2 ? 'on' : ''}">${on === 2 ? 'Your ad' : ''}</span></div><span class="${on === 3 ? 'on' : ''}">${on === 3 ? 'Your banner' : ''}</span></div>`;
+  write('advertise/index.html', page({ title: 'Advertise on EverythingETFs: Be the Only Advertiser on the Site', desc: `One exclusive sponsor across every page of EverythingETFs: ${N.toLocaleString()} ETF pages, guides, lists and the daily blog. $999 a month.`, canon: '/advertise' },
+    `${ADV_CSS}<div class="hero rank avh"><div class="avgrid"></div><div class="avglow"></div><div class="avglow b"></div>${nav()}<div class="w avhw"><div class="avhl">
+<div class="crumb"><a href="/">Home</a> › Advertise</div>
+<div><span class="avpill"><i></i>One sponsor slot. First come, first served.</span></div>
+<h1>Own every ad on <em>EverythingETFs</em></h1>
+<p class="avsub">One sponsor. Every display placement on every page. Investors see your fund at the exact moment they're deciding which ETF to buy.</p>
+<div class="avcta"><a class="avb" href="${MAIL}">Book the spot ${ARW}</a><a class="avb2" href="#traffic">See live traffic</a></div>
+<div class="avmini"><span><b>$999</b>per month, flat</span><span><b>100%</b>share of voice</span><span><b>${N.toLocaleString()}</b>ETF pages</span></div>
+</div>
+<div class="avhr" aria-hidden="true"><div class="avchip c1"><b>100%</b>of ad slots are yours</div><div class="avwin"><div class="avbar"><i></i><i></i><i></i><span>everythingetfs.com/etf/…</span></div>
+<div class="avslot s1">Your fund here<small>Top banner, every page</small></div>
+<div class="avbody"><div class="avfund"><div class="tk"><b>ETF</b><span></span><em>A</em></div><svg viewBox="0 0 300 92" preserveAspectRatio="none"><defs><linearGradient id="avhf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20B26B" stop-opacity=".3"/><stop offset="1" stop-color="#20B26B" stop-opacity="0"/></linearGradient></defs><path class="ar" d="M0 78 L30 70 L60 74 L95 56 L125 60 L160 40 L190 46 L225 26 L260 30 L300 10 L300 92 L0 92Z" fill="url(#avhf)"/><path class="ln" d="M0 78 L30 70 L60 74 L95 56 L125 60 L160 40 L190 46 L225 26 L260 30 L300 10" fill="none" stroke="#13804A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="rows"><span></span><span></span><span></span></div></div>
+<div class="avslot side s2">Your fund here<small>Sidebar</small></div></div>
+<div class="avslot s3">Your fund here<small>Bottom banner, every page</small></div></div>
+<div class="avchip c2"><b>1</b>advertiser, sitewide</div></div>
+</div></div>
+<div class="w avx">
+<div class="avstats" data-rv><div><b data-cu="${N}">${N.toLocaleString()}</b><span>ETF pages, one for every U.S.-listed fund</span></div><div><b data-cu="${RATED.length}">${RATED.length.toLocaleString()}</b><span>funds graded every week</span></div><div><b data-cu="${ISS_LIST.length}">${ISS_LIST.length}</b><span>fund families covered</span></div><div><b data-cu="1">1</b><span>advertiser at a time. No rotation.</span></div></div>
+
+<section><span class="avey">Why exclusive matters</span><h2 class="avt">Most ad buys give you a slice. This one gives you the whole site.</h2><p class="avl">On an ad network, your fund takes turns with every competitor bidding on the same investor. Here, there is nobody else in the rotation.</p>
+<div class="avvs"><div data-rv><h3>A typical ad network</h3><p>Your creative shares each slot with other funds, so the same reader may see three competitors before they see you.</p><div class="avrot"><ul><li>Competitor fund</li><li>Another competitor</li><li class="me">Your fund</li><li>Competitor fund</li><li>Competitor fund</li></ul></div><div class="avmeter" style="--v:25%"><span>Share of voice</span><div><i></i></div><span>A fraction</span></div></div>
+<div class="us" data-rv data-d="120"><h3>EverythingETFs</h3><p>Top banner, sidebar and bottom banner on every page belong to one sponsor. Every ad impression on the site is yours.</p><div class="avrot solo">Your fund. Every time.</div><div class="avmeter" style="--v:100%"><span>Share of voice</span><div><i></i></div><span>100%</span></div></div></div></section>
+
+<section><span class="avey">Placements</span><h2 class="avt">Three placements on every page</h2><p class="avl">Fund pages, the directory, categories, top-rated lists, rankings, guides and the daily blog. All included.</p>
+<div class="avpl"><div data-rv>${pm(1)}<h3><span class="num">1</span>Top banner</h3><p>The first thing a reader sees, above the content on every page of the site.</p></div><div data-rv data-d="100">${pm(2)}<h3><span class="num">2</span>Sidebar</h3><p>Next to the price chart and grade on all ${N.toLocaleString()} ETF pages, and beside every guide and blog post.</p></div><div data-rv data-d="200">${pm(3)}<h3><span class="num">3</span>Bottom banner</h3><p>Catches readers who finished the page and are deciding what to do next.</p></div></div></section>
+
+<section id="traffic" style="scroll-margin-top:90px">${traffic}</section>
+
+<section><span class="avey">Why sponsors like it</span><h2 class="avt">Built for the moment an investor picks a fund</h2>
+<div class="avwhy"><div data-rv><span class="ic">${IC.intent}</span><div><h3>High intent</h3><p>People don't land on an ETF page by accident. They're comparing funds and getting ready to buy.</p></div></div>
+<div data-rv data-d="100"><span class="ic">${IC.all}</span><div><h3>Every fund, every category</h3><p>Covered call, dividend, growth, bonds, crypto, international. Wherever your investors are looking, you're there.</p></div></div>
+<div data-rv><span class="ic">${IC.net}</span><div><h3>Part of a bigger network</h3><p>Built by the team behind TopDividendETFs, WeeklyETFs, MonthlyETFs and the @DevotedDividend audience on X and YouTube. Many sponsors across our network have renewed several times.</p></div></div>
+<div data-rv data-d="100"><span class="ic">${IC.clean}</span><div><h3>Clean and labeled</h3><p>Sponsored placements are clearly marked, and they never change a fund's grade or ranking. That keeps readers trusting the site, and your ad.</p></div></div></div></section>
+
+<section><span class="avey">Pricing</span><h2 class="avt">One price. The whole site.</h2>
+<div class="avpr"><div class="avcard" data-rv><div><span class="avey">Exclusive sitewide sponsorship</span><div class="price"><b>$999</b><span>/ month</span></div><p>You are the <b>only</b> display advertiser on the entire site. No rotation, no competitors next to your fund.</p><ul class="inc"><li>Top banner on every page</li><li>Bottom banner on every page</li><li>Sidebar on all ${N.toLocaleString()} ETF pages, every guide and every blog post</li><li>Clicks go straight to your fund page or landing page</li><li>Swap creative any time</li></ul><a class="avb" href="${MAIL}">Book the spot ${ARW}</a><small>Or email business@topdividendetfs.com</small></div></div>
+<div class="avsteps" data-rv data-d="120"><h3>Live in three steps</h3><ol class="st"><li data-n="1"><b>Check availability</b><span>Email us. The slot is first come, first served.</span></li><li data-n="2"><b>Send your creative</b><span>Your banners and the link you want them to open.</span></li><li data-n="3"><b>Go live sitewide</b><span>We invoice you, and your ads appear across the whole site.</span></li></ol><div class="more"><b>Want more than display?</b> We also offer sponsored fund deep dives on the blog and promotion across our network. Ask us about bundles.</div></div></div></section>
+
+<section><span class="avey">Questions</span><h2 class="avt">Good to know</h2>
+<div class="avfaq" data-rv><details><summary>Is it really just one advertiser?</summary><p>Yes. One sponsor holds every display placement on the site at a time. Your fund never rotates with a competitor.</p></details><details><summary>Can we change our creative?</summary><p>Any time. Send new banners or a new link and we swap them in.</p></details><details><summary>Does sponsoring affect grades or rankings?</summary><p>No. Sponsored placements are clearly labeled, and they never change a fund's grade, ranking or coverage.</p></details><details><summary>Where do the traffic numbers come from?</summary><p>Straight from our Google Analytics. A script copies the daily totals every morning, and this page rebuilds with them.</p></details><details><summary>Do you offer anything beyond banners?</summary><p>Yes. Sponsored fund deep dives on the blog and promotion across our network of ETF sites and social accounts are available as bundles.</p></details></div></section>
+
+<div class="avend" data-rv><h2>One slot. Yours if you're first.</h2><p>Put your fund in front of investors on every page of EverythingETFs.</p><a class="avb" href="${MAIL}">Book the spot ${ARW}</a><small>Or email <a href="${MAIL}">business@topdividendetfs.com</a></small></div>
+</div>${ADV_JS}`));
+}
+
 
 
 /* ---------------- learning center: guides, tools, glossary, ask ---------------- */
