@@ -11,6 +11,17 @@ const SITE = 'https://everythingetfs.com';
 const GA = process.env.GA_ID || '';
 const OUT = 'dist';
 const U = JSON.parse(fs.readFileSync('data/universe.json', 'utf8'));
+// Daily Google Analytics totals for the advertise page (written each morning by an Apps Script into a public sheet)
+const GA_DATA = { days: [], tot: {}, updated: null };
+try {
+  const csv = process.env.GA_SAMPLE ? fs.readFileSync(process.env.GA_SAMPLE, 'utf8') : await (await fetch('https://docs.google.com/spreadsheets/d/18pnCGTFusvsp5gZxIm7FBUXVMilJ19U-LPlXwMymcSw/gviz/tq?tqx=out:csv', { signal: AbortSignal.timeout(20000) })).text();
+  for (const line of csv.trim().split('\n').slice(1)) {
+    const c = line.split(',').map(x => x.replace(/^"|"$/g, ''));
+    if (/^\d{4}-\d\d-\d\d$/.test(c[0])) { GA_DATA.days.push({ d: c[0], v: +c[1] || 0, s: +c[2] || 0, pv: +c[3] || 0, ev: +c[4] || 0, nu: +c[5] || 0 }); if (c[6]) GA_DATA.updated = c[6]; }
+    if (/^(7d|30d|90d)$/.test(c[8] || '')) GA_DATA.tot[c[8]] = { v: +c[9] || 0, s: +c[10] || 0, pv: +c[11] || 0, ev: +c[12] || 0, nu: +c[13] || 0 };
+  }
+  console.log('analytics days', GA_DATA.days.length);
+} catch (e) { console.log('analytics sheet not loaded:', e.message); }
 const UPDATED = new Date(U.updated);
 const UPD = UPDATED.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
 let GRADES = {};
@@ -1306,6 +1317,25 @@ write('advertise/index.html', page({ title: 'Advertise on EverythingETFs: Be the
 <div class="w" style="margin-top:30px">
 <div class="adv"><div class="advp"><span class="gt">Exclusive sitewide sponsorship</span><div class="price"><b>$999</b><span>/ month</span></div><p>You are the <b>only</b> display advertiser on the entire site. No rotation, no competitors next to your fund.</p><ul><li>Top banner on every page</li><li>Bottom banner on every page</li><li>Sidebar placement on all ${N.toLocaleString()} ETF pages, every guide and every blog post</li><li>Clickable straight to your fund page or landing page</li><li>Swap creative any time</li></ul><a class="k" href="mailto:business@topdividendetfs.com?subject=EverythingETFs%20sponsorship">Book the spot</a><small>Or email business@topdividendetfs.com</small></div>
 <div class="advs"><div><b>${N.toLocaleString()}</b><span>ETF pages, one for every U.S.-listed fund</span></div><div><b>${RATED.length.toLocaleString()}</b><span>funds graded every week</span></div><div><b>Daily</b><span>new blog post and fresh data</span></div><div><b>1</b><span>advertiser at a time, first come, first served</span></div></div></div>
+${(() => {
+  const D = GA_DATA.days.slice(-90), T = GA_DATA.tot, n = v => Math.round(v).toLocaleString(), usd = v => '$' + Math.round(v).toLocaleString();
+  const CPC = [['ETF keywords', 2.83, 'Average price paid per click on ETF-related search keywords, from an academic study of 1,778 U.S. ETFs.'], ['All-industry average', 5.26, 'Average Google Ads search cost per click across all industries in 2025 (WordStream / LocaliQ benchmarks).'], ['Finance keywords', 6.43, 'Median Google Ads cost per click for finance keywords in 2025 (Backlinko analysis).']];
+  const since = D.length ? new Date(D[0].d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : null;
+  const upd = GA_DATA.updated ? new Date(GA_DATA.updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : UPD;
+  if (!D.length) return `<div class="card trf" style="margin-top:34px"><span class="lbadge">Live traffic</span><h2>Real traffic numbers, straight from Google Analytics</h2><p style="color:#56625B">This section fills in automatically with daily visitors, page views and events. The first numbers post within a day.</p></div>`;
+  const t30 = T['30d'] || D.slice(-30).reduce((a, x) => ({ v: a.v + x.v, s: a.s + x.s, pv: a.pv + x.pv, ev: a.ev + x.ev }), { v: 0, s: 0, pv: 0, ev: 0 });
+  const W = 800, H = 250, mx = Math.max(...D.map(x => x.pv), 1), bw = W / D.length, Y = v => H - 6 - v / mx * (H - 26);
+  const bars = D.map((x, i) => `<rect x="${(i * bw + bw * .14).toFixed(1)}" y="${Y(x.pv).toFixed(1)}" width="${(bw * .72).toFixed(1)}" height="${(H - 6 - Y(x.pv)).toFixed(1)}" rx="${Math.min(4, bw * .2).toFixed(1)}" fill="#7FDDA6"><title>${x.d}: ${n(x.pv)} page views, ${n(x.v)} visitors, ${n(x.ev)} events</title></rect>`).join('');
+  const line = D.map((x, i) => (i ? 'L' : 'M') + (i * bw + bw / 2).toFixed(1) + ' ' + Y(x.v).toFixed(1)).join('');
+  const dots = D.length <= 31 ? D.map((x, i) => `<circle cx="${(i * bw + bw / 2).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="4" fill="#0F1A14" stroke="#fff" stroke-width="2"/>`).join('') : '';
+  const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const rows = [['Last 7 days', T['7d']], ['Last 30 days', T['30d']], ['Last 90 days', GA_DATA.days.length > 30 ? T['90d'] : null]].filter(r => r[1]);
+  return `<div class="trf" style="margin-top:44px"><div class="sh" style="text-align:left"><span class="lbadge">Live traffic · updated ${upd}</span><h2>Real traffic numbers, straight from Google Analytics</h2><p>No estimates and no screenshots. These numbers are pulled from our Google Analytics every morning. Tracking began ${since}.</p></div>
+<div class="trfk"><div><small>Visitors, last 30 days</small><b>${n(t30.v)}</b></div><div><small>Page views</small><b>${n(t30.pv)}</b></div><div><small>Events (clicks, searches, tool use)</small><b>${n(t30.ev)}</b></div><div><small>Pages per visitor</small><b>${t30.v ? (t30.pv / t30.v).toFixed(1) : '0'}</b></div></div>
+<div class="card" style="margin-top:16px"><div class="sh2"><h3>Daily traffic</h3><div class="trfl"><span><i style="background:#7FDDA6"></i>Page views</span><span><i style="background:#0F1A14;border-radius:50%"></i>Visitors</span></div></div><div class="trfc"><span class="trfy">${n(mx)}</span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily page views and visitors"><line x1="0" x2="${W}" y1="${H - 6}" y2="${H - 6}" stroke="#DDE5E0"/><line x1="0" x2="${W}" y1="${Y(mx / 2)}" y2="${Y(mx / 2)}" stroke="#EEF2EF" stroke-dasharray="4 4"/>${bars}<path d="${line}" fill="none" stroke="#0F1A14" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots}</svg><div class="trfx"><span>${fmtD(D[0].d)}</span><span>${fmtD(D[D.length - 1].d)}</span></div></div></div>
+<div class="card" style="margin-top:16px"><div class="sh2"><h3>The traffic, and what it would cost to buy</h3><span style="color:#8A948E;font-size:13px">Visits multiplied by typical search ad prices</span></div><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">Period</th><th>Visitors</th><th>Visits</th><th>Page views</th><th>Events</th>${CPC.map(c => `<th>At $${c[1].toFixed(2)} a click</th>`).join('')}</tr></thead><tbody>${rows.map(([l, t]) => `<tr><td style="text-align:left"><b>${l}</b></td><td>${n(t.v)}</td><td>${n(t.s)}</td><td>${n(t.pv)}</td><td>${n(t.ev)}</td>${CPC.map(c => `<td><b>${usd(t.s * c[1])}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<ul class="trfn">${CPC.map(c => `<li><b>$${c[1].toFixed(2)} (${c[0]}):</b> ${c[2]}</li>`).join('')}</ul><p class="fine" style="margin-top:10px">ETF investors are expensive to reach because one new investor can be worth years of fund fees. The dollar figures show what the same number of visits would cost at each search ad price. They are a comparison, not a promise of results, and click prices vary by keyword.</p></div></div>`;
+})()}
 <h2 style="margin-top:46px;font-size:28px">Where your ad shows up</h2>
 <div class="advm"><div class="mock"><div class="mb"><i></i><i></i><i></i></div><div class="mh">everythingetfs.com/etf/…</div><div class="ms top">Your banner: top of every page</div><div class="mrow"><div class="mmain"><span></span><span></span><span class="s"></span><span></span><span class="s"></span></div><div class="mside">Your sidebar ad</div></div><div class="ms">Your banner: bottom of every page</div></div>
 <div class="advl"><div><b>1. Top banner</b><p>Above the content on every page: fund pages, the directory, categories, top-rated lists, guides and blog posts.</p></div><div><b>2. Sidebar</b><p>Next to the price chart and grade on every ETF page, and beside every guide and blog post.</p></div><div><b>3. Bottom banner</b><p>Catches readers who finished the page and are deciding what to do next.</p></div></div></div>
