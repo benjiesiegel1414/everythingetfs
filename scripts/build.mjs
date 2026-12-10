@@ -1374,8 +1374,8 @@ const ADV_CSS = `<style>
 .avvs>div.us{background:linear-gradient(155deg,#0C1712,#12301F);color:#fff;box-shadow:0 26px 60px rgba(15,60,35,.35);position:relative;overflow:hidden}
 .avvs h3{font-size:21px;letter-spacing:-.02em}.avvs p{color:#56625B;font-size:14.5px;margin-top:8px;line-height:1.55}.avvs .us p{color:#B9CCBF}
 .avrot{height:62px;border-radius:14px;background:#F1F5F2;margin-top:20px;overflow:hidden;position:relative;border:1px dashed #CBD6CF}
-.avrot ul{list-style:none;margin:0;padding:0;animation:avroll 8s cubic-bezier(.7,0,.3,1) infinite}
-.avrot li{height:62px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#8A948E}.avrot li.me{color:#0F1A14;background:#FFE48A}
+.avrot ul{list-style:none;margin:0;padding:0;display:block;animation:avroll 8s cubic-bezier(.7,0,.3,1) infinite}
+.avrot li{height:62px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#8A948E}.avrot li.me{color:#0F1A14;background:#FFE48A}
 @keyframes avroll{0%,20%{transform:translateY(0)}25%,45%{transform:translateY(-62px)}50%,70%{transform:translateY(-124px)}75%,95%{transform:translateY(-186px)}100%{transform:translateY(-248px)}}
 .avrot.solo{background:linear-gradient(120deg,#FFE48A,#FFD54A);border:0;display:grid;place-items:center;font-weight:800;color:#3D2F00;font-size:15px}
 .avrot.solo::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);animation:avsweep 4s infinite}
@@ -1506,7 +1506,7 @@ document.querySelectorAll('.avx [data-rv]').forEach(function(el,i){el.style.tran
 <div class="avstats" data-rv><div><b data-cu="${N}">${N.toLocaleString()}</b><span>ETF pages, one for every U.S.-listed fund</span></div><div><b data-cu="${RATED.length}">${RATED.length.toLocaleString()}</b><span>funds graded every week</span></div><div><b data-cu="${ISS_LIST.length}">${ISS_LIST.length}</b><span>fund families covered</span></div><div><b data-cu="1">1</b><span>advertiser at a time. No rotation.</span></div></div>
 
 <section><span class="avey">Why exclusive matters</span><h2 class="avt">Most ad buys give you a slice. This one gives you the whole site.</h2><p class="avl">On an ad network, your fund takes turns with every competitor bidding on the same investor. Here, there is nobody else in the rotation.</p>
-<div class="avvs"><div data-rv><h3>A typical ad network</h3><p>Your creative shares each slot with other funds, so the same reader may see three competitors before they see you.</p><div class="avrot"><ul><li>Competitor fund</li><li>Another competitor</li><li class="me">Your fund</li><li>Competitor fund</li><li>Competitor fund</li></ul></div><div class="avmeter" style="--v:25%"><span>Share of voice</span><div><i></i></div><span>A fraction</span></div></div>
+<div class="avvs"><div data-rv><h3>A typical ad network</h3><p>Your creative shares each slot with other funds, so the same reader may see three competitors before they see you.</p><div class="avrot"><ul class="avr"><li>Competitor fund</li><li>Another competitor</li><li class="me">Your fund</li><li>Competitor fund</li><li>Competitor fund</li></ul></div><div class="avmeter" style="--v:25%"><span>Share of voice</span><div><i></i></div><span>A fraction</span></div></div>
 <div class="us" data-rv data-d="120"><h3>EverythingETFs</h3><p>Top banner, sidebar and bottom banner on every page belong to one sponsor. Every ad impression on the site is yours.</p><div class="avrot solo">Your fund. Every time.</div><div class="avmeter" style="--v:100%"><span>Share of voice</span><div><i></i></div><span>100%</span></div></div></div></section>
 
 <section><span class="avey">Placements</span><h2 class="avt">Three placements on every page</h2><p class="avl">Fund pages, the directory, categories, top-rated lists, rankings, guides and the daily blog. All included.</p>
