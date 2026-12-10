@@ -1022,3 +1022,15 @@ table.lt td:first-child{font-weight:800}
 .t3 small{color:#3C4A42!important}
 .t3 em{color:#13804A!important;font-size:20px!important}
 .prose a.t3,.prose a.t3 *{text-decoration:none!important}
+
+/* advertise: live traffic */
+.trf h2{font-size:28px;margin-top:10px}
+.trfk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.trfk div{background:linear-gradient(160deg,#0C1712,#11281D);color:#fff;border-radius:20px;padding:18px 20px}
+.trfk small{display:block;color:#A8BCB0;font-size:12.5px}.trfk b{font-size:34px;letter-spacing:-.03em;color:#7FDDA6}
+@media(max-width:800px){.trfk{grid-template-columns:repeat(2,minmax(0,1fr))}.trfk b{font-size:26px}}
+.trfc{position:relative;margin-top:8px}.trfc svg{width:100%;height:250px;display:block}
+.trfy{position:absolute;left:0;top:0;font-size:11.5px;color:#8A948E}
+.trfx{display:flex;justify-content:space-between;font-size:12px;color:#8A948E;margin-top:6px}
+.trfl{display:flex;gap:16px;font-size:13px;color:#56625B}.trfl i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ul.trfn{margin-top:14px!important;font-size:13.5px;color:#56625B}
