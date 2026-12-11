@@ -1317,6 +1317,7 @@ simple('terms/index.html', 'Terms of Use | EverythingETFs', 'The terms that appl
 <h2>Contact</h2>
 <p>Questions about these terms? Email business@topdividendetfs.com</p>`);
 const ADV_CSS = `<style>
+.tbar .tsrch{visibility:hidden;pointer-events:none}
 .avh{overflow:hidden!important;padding-bottom:86px}
 .avh .avgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(127,221,166,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(127,221,166,.07) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 80% 70% at 60% 30%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 80% 70% at 60% 30%,#000 20%,transparent 75%);animation:avdrift 26s linear infinite;pointer-events:none}
 .avh .avglow{position:absolute;width:520px;height:520px;border-radius:50%;right:-80px;top:-120px;background:radial-gradient(circle,rgba(32,178,107,.5),transparent 65%);filter:blur(10px);animation:avpulse 7s ease-in-out infinite;pointer-events:none}
