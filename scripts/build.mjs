@@ -429,6 +429,10 @@ const big = e => (e.aum || 0) >= 1e8;
 const tkCell = e => `<td style="text-align:left"><a href="/etf/${e.s.toLowerCase()}" class="tkc"><b>$${e.s}</b><small>${esc(e.name)}</small></a></td>`;
 const grCell = e => `<td>${e.g ? `<span class="hgr ${gcl(e.g)}" style="margin:0;height:28px;min-width:38px;font-size:14px">${e.g}</span>` : '<span style="color:#8A948E">NR</span>'}</td>`;
 const STOCKC = ['core', 'growth', 'value', 'dividend', 'tech-ai', 'sector', 'small-mid'];
+const YTD_C = {}; const ytdOf = e => { if (!e) return null; if (!(e.s in YTD_C)) { const p = periodReturns(e).find(q => q.k === 'YTD'); YTD_C[e.s] = p ? p.tr : null; } return YTD_C[e.s]; };
+const calmYr = e => { const w = e.w || []; for (let i = Math.max(1, w.length - 50); i < w.length; i++) { const r = w[i] / w[i - 1] - 1; if (r > 0.5 || r < -0.4) return false; } return true; };
+const oneStock = e => /Option Income Strategy|WeeklyPay|YieldBOOST|Growth (&|&amp;|and) Income|Single Stock|Bitcoin|Ether|Zcash|Solana|XRP|Crypto/i.test(e.name) || e.c === 'crypto';
+let QP = null; const QQQ_POOL = () => QP || (QP = ALL.filter(e => e.s !== 'QQQ' && noLev(e) && !oneStock(e) && big(e) && ytdOf(e) != null && calmYr(e)));
 const LISTS = [
   { slug: 'best-performing-etfs-of-all-time', tag: 'Live ranking', title: 'The Best Performing ETFs of All Time, Ranked',
     desc: 'Every U.S. ETF with 10+ years of history, ranked by yearly total return since launch, dividends reinvested. Updated every day.',
@@ -448,6 +452,61 @@ const LISTS = [
     cols: ['Total return / yr since launch', '$10K at launch is now', 'Fee', 'Years'], row: e => [`<b class="up">${e.mx.ann.toFixed(1)}%</b>`, fmK(10000 * (1 + e.mx.cum / 100)), e.er != null ? (+e.er).toFixed(2) + '%' : '—', e.mx.y.toFixed(0)],
     intro: n => `<p class="lead">These are the ${n} growth, tech and AI ETFs that have compounded the fastest over their entire history, with at least a decade of track record each.</p><p>Growth funds are where the biggest long-term numbers live, and also the biggest drops along the way. Before you buy one, open its page and check the "Risk and downside protection" part of its grade. It tells you how hard it fell when the market did.</p>`,
     how: 'Growth and technology ETFs with at least 10 years of history and $100 million or more in assets, ranked by annualized total return since launch.' },
+  { slug: 'etfs-beating-qqq-this-year', tag: 'Live ranking', date0: '2026-12-11', title: '25 ETFs That Beat $QQQ This Year (Most People Own None of Them)',
+    desc: 'The 25 ETFs with the biggest year-to-date total return lead over QQQ right now. A live list: funds that fall behind QQQ drop off automatically.',
+    pick: () => { const q = ytdOf(ALL.find(e => e.s === 'QQQ')); return q == null ? [] : QQQ_POOL().filter(e => ytdOf(e) - q >= 0.5).sort((a, b) => ytdOf(b) - ytdOf(a)).slice(0, 25); },
+    cols: ['Return this year', 'Beating QQQ by', 'Fee'], row: e => { const q = ytdOf(ALL.find(x => x.s === 'QQQ')); return [`<b class="up">+${ytdOf(e).toFixed(1)}%</b>`, `<b class="up">+${(ytdOf(e) - q).toFixed(1)} pts</b>`, e.er != null ? (+e.er).toFixed(2) + '%' : '—']; },
+    intro: n => '', how: 'Every U.S. ETF with $100 million or more in assets that has traded since the start of the year, ranked by year-to-date total return with distributions reinvested. Leveraged, inverse, single-stock and crypto funds are excluded, and so is any fund with a one-week price move of more than 50% this year, since that usually points to a split or a data glitch. A fund has to be ahead of QQQ by at least half a point to appear, and the list shows the top 25.',
+    custom: (a, L) => {
+      const Q = ALL.find(e => e.s === 'QQQ'), q = ytdOf(Q), V = ALL.find(e => e.s === 'VOO'), v = V ? ytdOf(V) : null;
+      const pool = QQQ_POOL(), win = pool.filter(e => ytdOf(e) - q >= 0.5).sort((x, y) => ytdOf(y) - ytdOf(x));
+      const yr = new Date(Q.wt[1] * 1000).getUTCFullYear();
+      const sg = x => (x >= 0 ? '+' : '') + x.toFixed(1) + '%';
+      const small = a.filter(e => (e.aum || 0) < 5e9).length, qa = Q.aum || 0, sumA = a.reduce((t, e) => t + (e.aum || 0), 0);
+      const cats = {}; a.forEach(e => { (cats[e.c] = cats[e.c] || []).push(e); });
+      const catRows = Object.entries(cats).sort((x, y) => y[1].length - x[1].length);
+      const proBox = (h, p, cta, pl) => `<a class="qpro" href="${PRO_URL}?utm_source=everythingetfs&utm_medium=${pl}&utm_campaign=beating_qqq" target="_blank" rel="noopener" data-pro="${pl}"><span class="pl">From our network</span><b>${h}</b><p>${p}</p><span class="pc">${cta} →</span></a>`;
+      const rowHtml = (e, i) => `<tr><td style="text-align:left;color:#8A948E">${i + 1}</td>${tkCell(e)}${L.row(e).map(x => `<td>${x}</td>`).join('')}${grCell(e)}</tr>`;
+      const head = `<thead><tr><th style="text-align:left">#</th><th style="text-align:left">ETF</th>${L.cols.map(c => `<th>${c}</th>`).join('')}<th>Grade</th></tr></thead>`;
+      const qRow = `<tr class="qrow"><td style="text-align:left"></td><td style="text-align:left"><a href="/etf/qqq" class="tkc"><b>$QQQ</b><small>The bar every fund above cleared</small></a></td><td><b>${sg(q)}</b></td><td>0.0 pts</td><td>${Q.er != null ? (+Q.er).toFixed(2) + '%' : '—'}</td>${grCell(Q)}</tr>`;
+      const miss = win.slice(25, 31);
+      const top3 = a.slice(0, 3).map((e, i) => `<a class="t3" href="/etf/${e.s.toLowerCase()}"><span>#${i + 1}</span><b>$${e.s}</b><small>${esc(e.name)}</small><em>+${ytdOf(e).toFixed(1)}% this year</em></a>`).join('');
+      const vsL = e => `/compare?t=${e.s},QQQ`;
+      return `<style>.qst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}.qst div{background:#F3F8F5;border:1px solid var(--line);border-radius:16px;padding:14px}.qst b{display:block;font-size:26px;letter-spacing:-.02em;color:#0F1A14}.qst span{font-size:12.5px;color:#56625B}
+.qpro{display:block;text-decoration:none;background:linear-gradient(135deg,#0F1A14,#12423A);color:#fff;border-radius:20px;padding:20px 22px;margin:26px 0;border:1px solid #1f5a45}.qpro .pl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7FDDA6;font-weight:800}.qpro b{display:block;font-size:21px;margin:6px 0 4px;color:#fff}.qpro p{color:#C9D8D0;font-size:14.5px;margin:0 0 12px}.qpro .pc{display:inline-block;background:#F5C84B;color:#0F1A14;font-weight:800;border-radius:12px;padding:9px 16px;font-size:14px}
+tr.qrow td{background:#FFF7DB;font-weight:700;border-top:2px solid #F5C84B;border-bottom:2px solid #F5C84B}.qcat{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:16px 0}.qcat a{display:block;text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}.qcat b{display:block;color:#0F1A14}.qcat span{font-size:13px;color:#56625B}
+.qlk{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:16px 0}.qlk a{display:block;text-decoration:none;background:#F3F8F5;border-radius:14px;padding:13px 15px;font-weight:700;color:#13804A}.qlk a small{display:block;font-weight:400;color:#56625B;font-size:12.5px;margin-top:2px}
+@media(max-width:700px){.qst{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+<div class="live"><i></i>Live list · updated ${UPD}</div>
+<p class="lead"><a href="/etf/qqq">$QQQ</a> is ${q >= 0 ? 'up' : 'down'} <b>${Math.abs(q).toFixed(1)}%</b> in ${yr} with dividends reinvested. Out of ${pool.length.toLocaleString()} U.S. ETFs with $100 million or more in assets, <b>${win.length.toLocaleString()}</b> are doing better. These are the top 25, ranked by total return so far this year.</p>
+<p>Almost everybody owns the Nasdaq-100 in one form or another. Almost nobody owns the funds on this page. ${small} of the 25 have under $5 billion in assets, and all 25 put together hold ${sumA < qa ? `about ${Math.round(sumA / qa * 100)}% of the money sitting in $QQQ` : 'a fraction of what the big index funds hold'}. That's the gap I find interesting: the best returns of the year are sitting in funds most investors have never looked up.</p>
+<div class="qst"><div><b>${sg(q)}</b><span>$QQQ total return, ${yr}</span></div>${v != null ? `<div><b>${sg(v)}</b><span>S&amp;P 500 ($VOO), ${yr}</span></div>` : ''}<div><b>+${ytdOf(a[0]).toFixed(1)}%</b><span>#1 on this list ($${a[0].s})</span></div><div><b>${win.length.toLocaleString()}</b><span>ETFs ahead of $QQQ right now</span></div></div>
+<div class="t3w">${top3}</div>
+${proBox('Chasing returns is easy. Keeping them is the hard part.', 'TopDividendETFsPRO shows live yields, price decay, ratings and total returns for 130+ income ETFs in one screener, so you can see which funds actually hold their value.', 'Open the PRO screener', 'top')}
+<h2>The 25 ETFs beating $QQQ in ${yr}</h2>
+<p>Ranked by year-to-date total return. The yellow row is $QQQ itself, so you can see exactly how far ahead each fund is. Click any ticker for its full page.</p>
+<div class="tbw"><table class="t lt">${head}<tbody>${a.slice(0, 10).map(rowHtml).join('')}</tbody><tbody>${a.slice(10).map((e, i) => rowHtml(e, i + 10)).join('')}${qRow}</tbody></table></div>
+<p style="font-size:13.5px;color:#56625B">This list rebuilds itself every trading day. When a fund slips behind $QQQ it drops off, and the next one in line takes its place. Right now ${win.length > 25 ? `${(win.length - 25).toLocaleString()} more funds are ahead of $QQQ but outside the top 25` : 'every fund ahead of $QQQ is shown'}.</p>
+${nlInline('Get the next list before anyone else', 'New rankings and our 7 favorite ETFs for growth and income, straight to your inbox. Free.')}
+<h2>What's actually working this year</h2>
+<p>Here's how the 25 break down by type. When one category shows up over and over, that tells you where the market's money has been going, and it's also a warning. A list dominated by one theme can reverse fast.</p>
+<div class="qcat">${catRows.map(([c, arr]) => `<a href="/category/${c}"><b>${CAT_NAME[c]}: ${arr.length}</b><span>${arr.slice(0, 4).map(e => '$' + e.s).join(', ')}${arr.length > 4 ? ' and more' : ''}</span></a>`).join('')}</div>
+<p>Want to see how the top three stack up against the Nasdaq-100 directly? ${a.slice(0, 3).map(e => `<a href="${vsL(e)}">$${e.s} vs $QQQ</a>`).join(', ')}.</p>
+<h2>Before you buy the top of a one-year list</h2>
+<p>I've been investing for 11 years, and I've watched this exact movie many times. A fund has a monster year, money piles in, and the next year it gives a chunk of it back. One good year tells you what worked. It doesn't tell you what will.</p>
+<ul><li><b>Check more than one year.</b> Open the fund's page and look at 3 and 5 year returns. Our <a href="/blog/etfs-that-beat-the-sp-500">list of ETFs that beat the S&amp;P 500 over 5 years</a> is a much higher bar.</li>
+<li><b>Look at how hard it falls.</b> Every fund page has a risk and downside section in its <a href="/methodology">EverythingETFs Grade</a>. Funds that win big usually lose big too.</li>
+<li><b>Know what's inside.</b> A lot of this year's winners are concentrated in one sector or theme. That's a bet, not a diversified core holding.</li>
+<li><b>Mind the fee.</b> $QQQ costs ${Q.er != null ? (+Q.er).toFixed(2) + '%' : 'very little'} a year. Some funds here cost several times that. Use the <a href="/tools">fee and overlap tools</a> before you swap.</li></ul>
+${proBox('Want income from your winners, not just a number on a screen?', 'PRO ranks weekly and monthly income ETFs by total return and price decay, with advanced filters and ratings. From $12.95 a month or lifetime access.', 'See what PRO tracks', 'mid')}
+${miss.length ? `<h2>Just missed the cut</h2><p>These are next in line. If something in the top 25 falls behind, one of these moves up.</p><div class="tbw"><table class="t lt">${head}<tbody>${miss.map((e, i) => rowHtml(e, i + 25)).join('')}</tbody></table></div>` : ''}
+<h2>Keep digging</h2>
+<div class="qlk"><a href="/advanced-screener">Advanced screener<small>Sort every ETF by YTD, 1, 3 and 5 year returns</small></a><a href="/blog/best-performing-etfs-of-all-time">Best performing ETFs of all time<small>10+ years of compounding, ranked</small></a><a href="/blog/etfs-that-beat-the-sp-500">ETFs that beat the S&amp;P 500<small>The 5-year scoreboard</small></a><a href="/blog/best-performing-growth-etfs-of-all-time">Best growth ETFs of all time<small>Where the big long-term numbers live</small></a><a href="/compare">Compare tool<small>Line up any funds side by side</small></a><a href="/top-rated">Top-rated ETFs<small>The best grade in every category</small></a><a href="/rankings">All live rankings<small>${LISTS.length} lists, updated daily</small></a><a href="/network">Our ETF sites<small>13 more free tools and rankings</small></a></div>
+<h2>How we built this list</h2><p>${L.how} Data refreshes every trading day, so this page always shows the current ranking and the count in the title stays at 25 as long as at least 25 funds are ahead.</p>
+${proBox('One screener for every income ETF that matters', 'Live yields, price decay, ratings and total returns for 130+ income ETFs. Built by the same team as this site.', 'Try TopDividendETFsPRO', 'end')}
+<div class="next"><b>Go deeper:</b> see the <a href="/top-rated">top-rated ETFs in every category</a>, or check whether a fund is cheap or expensive right now with the <a href="/value">value tool</a>.</div>
+<p style="color:#8A948E;font-size:13px">Past performance does not guarantee future results. Year-to-date returns can change quickly. Rankings are generated from public market data and our own calculations, for education only. Not financial advice.</p>`;
+    } },
   { slug: 'etfs-that-beat-the-sp-500', tag: 'Live ranking', title: 'Only a Handful of ETFs Beat the S&P 500 Over 5 Years. Here They Are.',
     desc: 'Every U.S. ETF that beat the S&P 500 (VOO) on total return over the last 5 years, ranked by how much it won by each year.',
     pick: () => ALL.filter(e => e.eg && e.eg.win >= 4.75 && e.eg.ex > 0 && STOCKC.includes(e.c) && e.eg.bench === 'VOO' && noLev(e) && big(e)).sort((a, b) => b.eg.ex - a.eg.ex).slice(0, 300),
@@ -497,7 +556,8 @@ for (const L of LISTS) {
 <h2>How we built this list</h2><p>${L.how} Data refreshes every trading day, so this page always shows the current ranking. Click any fund to see its full page, dividend history and <a href="/methodology">EverythingETFs Grade</a>.</p>
 <div class="next"><b>Go deeper:</b> see the <a href="/top-rated">top-rated ETFs in every category</a>, or line up your favorites in the <a href="/compare">compare tool</a>.</div>
 <p style="color:#8A948E;font-size:13px">Past performance does not guarantee future results. Rankings are generated from public market data and our own calculations, for education only. Not financial advice.</p>`;
-  L.date = '2026-12-08'; L.img = `/assets/blog/${L.slug}.jpg`; L.live = true;
+  if (L.custom) L.html = a.length ? L.custom(a, L) : L.html;
+  L.date = L.date0 || '2026-12-08'; L.img = `/assets/blog/${L.slug}.jpg`; L.live = true;
 }
 
 const DAILY = POSTS.slice();
