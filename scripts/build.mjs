@@ -1513,10 +1513,10 @@ document.querySelectorAll('.avx [data-rv]').forEach(function(el,i){el.style.tran
 <div class="avvs"><div data-rv><h3>A typical ad network</h3><p>Your creative shares each slot with other funds, so the same reader may see three competitors before they see you.</p><div class="avrot"><ul class="avr"><li>Competitor fund</li><li>Another competitor</li><li class="me">Your fund</li><li>Competitor fund</li><li>Competitor fund</li></ul></div><div class="avmeter" style="--v:25%"><span>Share of voice</span><div><i></i></div><span>A fraction</span></div></div>
 <div class="us" data-rv data-d="120"><h3>EverythingETFs</h3><p>Top banner, sidebar and bottom banner on every page belong to one sponsor. Every ad impression on the site is yours.</p><div class="avrot solo">Your fund. Every time.</div><div class="avmeter" style="--v:100%"><span>Share of voice</span><div><i></i></div><span>100%</span></div></div></div></section>
 
+<section id="traffic" style="scroll-margin-top:90px">${traffic}</section>
+
 <section><span class="avey">Placements</span><h2 class="avt">Three placements on every page</h2><p class="avl">Fund pages, the directory, categories, top-rated lists, rankings, guides and the daily blog. All included.</p>
 <div class="avpl"><div data-rv>${pm(1)}<h3><span class="num">1</span>Top banner</h3><p>The first thing a reader sees, above the content on every page of the site.</p></div><div data-rv data-d="100">${pm(2)}<h3><span class="num">2</span>Sidebar</h3><p>Next to the price chart and grade on all ${N.toLocaleString()} ETF pages, and beside every guide and blog post.</p></div><div data-rv data-d="200">${pm(3)}<h3><span class="num">3</span>Bottom banner</h3><p>Catches readers who finished the page and are deciding what to do next.</p></div></div></section>
-
-<section id="traffic" style="scroll-margin-top:90px">${traffic}</section>
 
 <section><span class="avey">Why sponsors like it</span><h2 class="avt">Built for the moment an investor picks a fund</h2>
 <div class="avwhy"><div data-rv><span class="ic">${IC.intent}</span><div><h3>High intent</h3><p>People don't land on an ETF page by accident. They're comparing funds and getting ready to buy.</p></div></div>
