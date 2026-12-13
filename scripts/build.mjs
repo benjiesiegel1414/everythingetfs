@@ -433,6 +433,20 @@ const YTD_C = {}; const ytdOf = e => { if (!e) return null; if (!(e.s in YTD_C))
 const calmYr = e => { const w = e.w || []; for (let i = Math.max(1, w.length - 50); i < w.length; i++) { const r = w[i] / w[i - 1] - 1; if (r > 0.5 || r < -0.4) return false; } return true; };
 const oneStock = e => /Option Income Strategy|WeeklyPay|YieldBOOST|Growth (&|&amp;|and) Income|Single Stock|Bitcoin|Ether|Zcash|Solana|XRP|Crypto/i.test(e.name) || e.c === 'crypto';
 let QP = null; const QQQ_POOL = () => QP || (QP = ALL.filter(e => e.s !== 'QQQ' && noLev(e) && !oneStock(e) && big(e) && ytdOf(e) != null && calmYr(e)));
+
+// "No NAV decay since inception": share price today at or above the first close we have for the fund (monthly history since launch
+// for funds over $200M, else the weekly series when the fund is young enough that it covers launch day). Needs 1+ year of trading.
+const NOW_S = UPDATED.getTime() / 1000;
+const navSince = e => {
+  if (!e.price) return null;
+  if (e.mx && e.mx.y >= 1 && e.mx.pcum != null) return { pc: e.mx.pcum, yrs: e.mx.y };
+  const w = e.w || [], wt = e.wts || [];
+  if (e.ft && wt.length && w.length && e.ft >= wt[0] - 14 * 86400) { const yrs = (NOW_S - e.ft) / 31557600; if (yrs >= 1 && w[0] > 0) return { pc: (e.price / w[0] - 1) * 100, yrs }; }
+  return null;
+};
+// a steady payer: 4+ payouts in the last year and no single payout over 40% of the year's total (screens out one-off specials)
+const steadyPayer = e => { const d = (e.dv || []).filter(x => x[0] > NOW_S - 366 * 86400); if (d.length < 4) return false; const t = d.reduce((a, x) => a + x[1], 0); return t > 0 && Math.max(...d.map(x => x[1])) / t <= 0.4; };
+let ND = null; const NODECAY_POOL = () => ND || (ND = ALL.filter(e => e.y >= 3 && e.y < 100 && noLev(e) && e.c !== 'crypto' && big(e) && steadyPayer(e) && navSince(e) && calmYr(e)));
 const LISTS = [
   { slug: 'best-performing-etfs-of-all-time', tag: 'Live ranking', title: 'The Best Performing ETFs of All Time, Ranked',
     desc: 'Every U.S. ETF with 10+ years of history, ranked by yearly total return since launch, dividends reinvested. Updated every day.',
@@ -506,6 +520,58 @@ ${miss.length ? `<h2>Just missed the cut</h2><p>These are next in line. If somet
 ${proBox('One screener for every income ETF that matters', 'Live yields, price decay, ratings and total returns for 130+ income ETFs. Built by the same team as this site.', 'Try TopDividendETFsPRO', 'end')}
 <div class="next"><b>Go deeper:</b> see the <a href="/top-rated">top-rated ETFs in every category</a>, or check whether a fund is cheap or expensive right now with the <a href="/value">value tool</a>.</div>
 <p style="color:#8A948E;font-size:13px">Past performance does not guarantee future results. Year-to-date returns can change quickly. Rankings are generated from public market data and our own calculations, for education only. Not financial advice.</p>`;
+    } },
+  { slug: 'top-24-highest-yield-etfs-no-nav-decay', tag: 'Live ranking', date0: '2026-12-13', title: 'Top 24 Highest Yield ETFs With NO NAV Decay Since Inception',
+    desc: 'The 24 highest-yielding ETFs whose share price is still at or above where it started on day one. A live list: any fund that slips below its launch price drops off automatically.',
+    pick: () => NODECAY_POOL().filter(e => navSince(e).pc >= 0).sort((a, b) => b.y - a.y).slice(0, 24),
+    cols: ['Yield', 'Price vs. launch', 'Years', 'Pays'], row: e => { const n = navSince(e); return [`<b class="up">${e.y.toFixed(2)}%</b>`, `<b class="up">${pct(n.pc)}</b>`, n.yrs.toFixed(1), e.f || '—']; },
+    intro: n => '', how: 'Every U.S. ETF with $100 million or more in assets, at least one year of trading, a yield of 3% or more and a steady payout record (4 or more payouts in the last 12 months, with no single payout making up more than 40% of the year, so one-time special distributions don’t inflate the yield). A fund qualifies only if its share price today is at or above its first closing price. Leveraged, inverse and crypto funds are excluded, and so is any fund with a one-week price move of more than +50% or −40% in the last year (usually a data glitch). Yield is the current distribution rate for weekly and monthly payers and the trailing 12-month yield for everything else.',
+    custom: (a, L) => {
+      const pool = NODECAY_POOL(), held = pool.filter(e => navSince(e).pc >= 0).sort((x, y) => y.y - x.y), lost = pool.length - held.length;
+      const hy = pool.filter(e => e.y >= 8), hyHeld = hy.filter(e => navSince(e).pc >= 0).length;
+      const avgY = a.reduce((t, e) => t + e.y, 0) / a.length, avgYrs = a.reduce((t, e) => t + navSince(e).yrs, 0) / a.length;
+      const proBox = (h, p, cta, pl) => `<a class="qpro" href="${PRO_URL}?utm_source=everythingetfs&utm_medium=${pl}&utm_campaign=no_nav_decay" target="_blank" rel="noopener" data-pro="${pl}"><span class="pl">From our network</span><b>${h}</b><p>${p}</p><span class="pc">${cta} →</span></a>`;
+      const rowHtml = (e, i) => `<tr><td style="text-align:left;color:#8A948E">${i + 1}</td>${tkCell(e)}${L.row(e).map(x => `<td>${x}</td>`).join('')}${grCell(e)}</tr>`;
+      const head = `<thead><tr><th style="text-align:left">#</th><th style="text-align:left">ETF</th>${L.cols.map(c => `<th>${c}</th>`).join('')}<th>Grade</th></tr></thead>`;
+      const miss = held.slice(24, 30);
+      const near = pool.filter(e => { const pc = navSince(e).pc; return pc < 0 && pc > -5; }).sort((x, y) => y.y - x.y).slice(0, 6);
+      const top3 = a.slice(0, 3).map((e, i) => `<a class="t3" href="/etf/${e.s.toLowerCase()}"><span>#${i + 1}</span><b>$${e.s}</b><small>${esc(e.name)}</small><em>${e.y.toFixed(1)}% yield · price ${pct(navSince(e).pc)}</em></a>`).join('');
+      const freq = {}; a.forEach(e => { freq[e.f || 'Other'] = (freq[e.f || 'Other'] || 0) + 1; });
+      const cats = {}; a.forEach(e => { (cats[e.c] = cats[e.c] || []).push(e); });
+      const catRows = Object.entries(cats).sort((x, y) => y[1].length - x[1].length);
+      return `<style>.qst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}.qst div{background:#F3F8F5;border:1px solid var(--line);border-radius:16px;padding:14px}.qst b{display:block;font-size:26px;letter-spacing:-.02em;color:#0F1A14}.qst span{font-size:12.5px;color:#56625B}
+.qpro{display:block;text-decoration:none;background:linear-gradient(135deg,#0F1A14,#12423A);color:#fff;border-radius:20px;padding:20px 22px;margin:26px 0;border:1px solid #1f5a45}.qpro .pl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7FDDA6;font-weight:800}.qpro b{display:block;font-size:21px;margin:6px 0 4px;color:#fff}.qpro p{color:#C9D8D0;font-size:14.5px;margin:0 0 12px}.qpro .pc{display:inline-block;background:#F5C84B;color:#0F1A14;font-weight:800;border-radius:12px;padding:9px 16px;font-size:14px}
+.qcat{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:16px 0}.qcat a{display:block;text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}.qcat b{display:block;color:#0F1A14}.qcat span{font-size:13px;color:#56625B}
+.qlk{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:16px 0}.qlk a{display:block;text-decoration:none;background:#F3F8F5;border-radius:14px;padding:13px 15px;font-weight:700;color:#13804A}.qlk a small{display:block;font-weight:400;color:#56625B;font-size:12.5px;margin-top:2px}
+.ndx{background:#FFF7DB;border:1px solid #F5C84B;border-radius:16px;padding:16px 18px;margin:20px 0}.ndx b{color:#0F1A14}
+@media(max-width:700px){.qst{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+<div class="live"><i></i>Live list · updated ${UPD}</div>
+<p class="lead">High yield is easy to find. High yield that doesn't eat your money is not. Out of <b>${pool.length.toLocaleString()}</b> steady-paying U.S. ETFs yielding 3% or more, <b>${lost.toLocaleString()}</b> trade below the price they started at. These are the <b>${a.length}</b> highest-yielding funds whose share price is still at or above where it was on day one.</p>
+<p>That's what "no NAV decay" means here: if you bought on launch day, you've collected every payout <i>and</i> your shares are worth at least what you paid. The list checks itself every trading day. The moment a fund's price slips below its launch price, it drops off and the next one moves up.</p>
+<div class="qst"><div><b>${avgY.toFixed(1)}%</b><span>Average yield of the ${a.length}</span></div><div><b>${a[0].y.toFixed(1)}%</b><span>Highest yield on the list ($${a[0].s})</span></div><div><b>${avgYrs.toFixed(1)} yrs</b><span>Average track record</span></div><div><b>${hy.length ? Math.round(hyHeld / hy.length * 100) + '%' : '—'}</b><span>Of 8%+ yielders that kept their launch price</span></div></div>
+<div class="t3w">${top3}</div>
+${proBox('Price decay is the #1 trap in income investing.', 'TopDividendETFsPRO flags price decay, live yields, ratings and total returns for 130+ income ETFs in one screener, so you can spot the funds that hold their value.', 'Open the PRO screener', 'top')}
+<h2>The ${a.length} highest yield ETFs with no NAV decay</h2>
+<p>Ranked by yield. "Price vs. launch" is how far the share price is above its first closing price, not counting payouts. Click any ticker for its full page, payout history and grade.</p>
+<div class="tbw"><table class="t lt">${head}<tbody>${a.slice(0, 12).map(rowHtml).join('')}</tbody><tbody>${a.slice(12).map((e, i) => rowHtml(e, i + 12)).join('')}</tbody></table></div>
+<p style="font-size:13.5px;color:#56625B">This list rebuilds itself every trading day. ${held.length > a.length ? `${(held.length - a.length).toLocaleString()} more funds also have no NAV decay but a lower yield.` : ''} Pay schedules on this list: ${Object.entries(freq).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.</p>
+${nlInline('Get the next list before anyone else', 'New rankings and our 7 favorite ETFs for growth and income, straight to your inbox. Free.')}
+<h2>Why NAV decay matters more than yield</h2>
+<p>When a fund pays out more than it actually earns, the difference comes out of the share price. You still get your monthly check, but the thing producing the check keeps shrinking. A 15% yield on a fund that loses 20% of its price a year leaves you behind, and every future payout gets smaller because it's paid on a smaller base.</p>
+<div class="ndx"><b>Quick example:</b> $10,000 in a fund that yields 12% but loses 15% of its price a year pays you about $1,200 in year one. By year three your shares are worth about $6,100, and the same 12% yield now pays roughly $730. A fund on this list that holds its price keeps paying on the full $10,000.</div>
+<p>I've been investing in dividend funds for 11 years, and this is the mistake I see most often: people pick by the yield number on the screen and never check what happened to the price. This list does that check for you.</p>
+<h2>What kinds of funds make the cut</h2>
+<p>Here's how the ${a.length} break down. Most high yielders that hold their price use options in a more conservative way, or own assets that grow on their own.</p>
+<div class="qcat">${catRows.map(([c, arr]) => `<a href="/category/${c}"><b>${CAT_NAME[c]}: ${arr.length}</b><span>${arr.slice(0, 4).map(e => '$' + e.s).join(', ')}${arr.length > 4 ? ' and more' : ''}</span></a>`).join('')}</div>
+${proBox('Want to screen every income ETF this way?', 'PRO shows price decay, yield, total return and ratings side by side for 130+ income ETFs, with advanced filters and a new Payout Stability Score. From $12.95 a month or lifetime access.', 'See what PRO tracks', 'mid')}
+${miss.length ? `<h2>Next in line</h2><p>These also have no NAV decay, just a slightly lower yield. If something in the top ${a.length} slips below its launch price, one of these moves up.</p><div class="tbw"><table class="t lt">${head}<tbody>${miss.map((e, i) => rowHtml(e, i + 24)).join('')}</tbody></table></div>` : ''}
+${near.length ? `<h2>On the edge</h2><p>High yielders sitting just under their launch price right now (within 5%). A good few weeks and they're back on the list; a bad few and they fall further.</p><div class="tbw"><table class="t lt"><thead><tr><th style="text-align:left">ETF</th><th>Yield</th><th>Price vs. launch</th><th>Years</th></tr></thead><tbody>${near.map(e => `<tr>${tkCell(e)}<td><b>${e.y.toFixed(2)}%</b></td><td><b class="dn">${pct(navSince(e).pc)}</b></td><td>${navSince(e).yrs.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+<h2>Keep digging</h2>
+<div class="qlk"><a href="/blog/high-yield-etfs-that-kept-their-value">High-yield ETFs that kept their value<small>6%+ yields with a flat or rising price over 3+ years</small></a><a href="/blog/best-covered-call-etfs-by-total-return">Best covered call ETFs by total return<small>Ranked by what investors actually earned</small></a><a href="/blog/best-monthly-dividend-etfs">Best monthly dividend ETFs<small>Monthly payers ranked by our grade</small></a><a href="/advanced-screener">Advanced screener<small>Filter every ETF by yield, returns and more</small></a></div>
+<h2>How we built this list</h2><p>${L.how} Data refreshes every trading day, so this page always shows the current ranking and the count in the title stays at 24 as long as at least 24 funds qualify.</p>
+${proBox('One screener for every income ETF that matters', 'Live yields, price decay, ratings and total returns for 130+ income ETFs. Built by the same team as this site.', 'Try TopDividendETFsPRO', 'end')}
+<div class="next"><b>Go deeper:</b> see the <a href="/top-rated">top-rated ETFs in every category</a>, or check whether a fund is cheap or expensive right now with the <a href="/value">value tool</a>.</div>
+<p style="color:#8A948E;font-size:13px">Past performance does not guarantee future results. A fund's price can fall below its launch price at any time, and distributions can be cut or include return of capital. Rankings are generated from public market data and our own calculations, for education only. Not financial advice.</p>`;
     } },
   { slug: 'etfs-that-beat-the-sp-500', tag: 'Live ranking', title: 'Only a Handful of ETFs Beat the S&P 500 Over 5 Years. Here They Are.',
     desc: 'Every U.S. ETF that beat the S&P 500 (VOO) on total return over the last 5 years, ranked by how much it won by each year.',
