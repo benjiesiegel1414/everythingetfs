@@ -226,6 +226,7 @@ const LEVELS = [
     ['/tools/etf-backtester', 'ETF Backtester', 'Test any mix of funds'],
     ['/tools/etf-overlap-checker', 'Overlap checker', 'See shared holdings'],
     ['/upcoming-etfs', 'Upcoming ETFs', 'New SEC filings, not trading yet'],
+    ['/delisted-etfs', 'Delisted ETFs', 'Every fund that shut down lately'],
     ['/this-week', 'This week in ETFs', 'Grade changes, raises, cuts'],
     ['/methodology', 'Grading methodology', 'How every grade is built']]],
 ];
@@ -239,6 +240,7 @@ const SI = {
   value: '<path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M3.5 17a8.5 8.5 0 0 1 4-7.2" stroke="#20B26B" stroke-width="2.6"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.7" fill="currentColor"/>',
   compare: '<rect x="3.5" y="9" width="5" height="11" rx="1.5"/><rect x="15.5" y="5" width="5" height="15" rx="1.5" fill="#20B26B" stroke="#20B26B"/><path d="M10.5 9h3M10.5 9l1.5-1.5M13.5 15h-3M13.5 15l-1.5 1.5" stroke-width="1.6"/>',
   up: '<path d="M12 3c3 2 4.5 5.5 4.5 9l-2 3h-5l-2-3C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="9.5" r="1.6" fill="#20B26B" stroke="none"/><path d="M9.5 18.5 8 21M14.5 18.5 16 21M12 18v3" stroke="#20B26B"/>',
+  del: '<circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6" stroke="#D9381E" stroke-width="2.2"/><path d="M9 10.5h6M9 13.5h4" stroke-width="1.5"/>',
   week: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M10 13h4l-2.5 5" stroke="#20B26B" stroke-width="2"/>',
   best: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4.5M7 6H4a3 3 0 0 0 3 4.5M12 14v3M8.5 20.5h7M9.5 17.5h5"/><path d="M12 5.8l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="#20B26B" stroke="none"/>',
   cats: '<rect x="3.5" y="3.5" width="7" height="7" rx="2.2" fill="#20B26B" stroke="#20B26B"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><circle cx="17" cy="17" r="3.6"/>',
@@ -271,6 +273,7 @@ ${G('screen', 'Screeners', '/advanced-screener', [['/advanced-screener', 'Advanc
 ${A('value', '/value', 'ETF Value Tool')}
 ${A('compare', '/compare', 'Compare ETFs')}
 ${G('up', 'Upcoming ETFs', '/upcoming-etfs', UPK.map(([k, t]) => ['/upcoming-etfs/type/' + k, t]), ['/upcoming-etfs', 'Every filing'])}
+${A('del', '/delisted-etfs', 'Delisted ETFs', 'New')}
 ${A('week', '/this-week', 'This week in ETFs')}
 <div class="sh3">Browse</div>
 ${G('best', 'Best ETF lists', '/best', themes.map(t => ['/best/' + t.slug, t.name]), ['/best', 'All ' + nThemes + ' lists'])}
@@ -304,7 +307,7 @@ function foot() {
   const topIss = ISS_LIST.slice(0, 6).map(([n]) => `<a href="/issuer/${issSlug[n]}">${esc(n)}</a>`).join('');
   return `<footer class="foot">${blobs('f')}<div class="w"><div class="sub2"><div><b>Get 7 free ETF picks</b><p>Our favorite ETFs for growth and income, straight to your inbox.</p></div><form data-ml="footer"><input type="email" placeholder="Your email" aria-label="Email"><button>Send my picks</button></form></div>
 <div class="fcol"><div><a class="logo" href="/"><svg class="lgm" viewBox="20 20 60 54" width="26" height="24" aria-hidden="true"><rect x="22" y="58" width="56" height="14" rx="7" fill="#13804A"/><rect x="22" y="40" width="44" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="56" height="14" rx="7" fill="#20B26B"/><rect x="22" y="22" width="14" height="50" rx="7" fill="currentColor"/></svg><span>everything<b>etfs</b></span></a><p>The encyclopedia for every U.S.-listed exchange-traded fund. ${N.toLocaleString()} ETFs, updated daily.</p></div>
-<div><h5>Explore</h5><a href="/etfs">ETF Directory</a><a href="/categories">Categories</a><a href="/issuers">Issuers</a><a href="/new-etfs">New ETFs</a><a href="/compare">Compare ETFs</a><a href="/value">ETF Value Tool</a><a href="/advanced-screener">Advanced Screener</a><a href="/upcoming-etfs">Upcoming ETFs</a><a href="/this-week">This week in ETFs</a><a href="/best">Best ETFs by theme</a><a href="/tools">Free tools</a><a href="/network">Our ETF sites</a><a href="/glossary">Glossary</a><a href="/ask">Ask a question</a></div>
+<div><h5>Explore</h5><a href="/etfs">ETF Directory</a><a href="/categories">Categories</a><a href="/issuers">Issuers</a><a href="/new-etfs">New ETFs</a><a href="/delisted-etfs">Delisted ETFs</a><a href="/compare">Compare ETFs</a><a href="/value">ETF Value Tool</a><a href="/advanced-screener">Advanced Screener</a><a href="/upcoming-etfs">Upcoming ETFs</a><a href="/this-week">This week in ETFs</a><a href="/best">Best ETFs by theme</a><a href="/tools">Free tools</a><a href="/network">Our ETF sites</a><a href="/glossary">Glossary</a><a href="/ask">Ask a question</a></div>
 <div><h5>Categories</h5>${topCats}</div><div><h5>Issuers</h5>${topIss}</div>
 <div><h5>Company</h5><a href="/top-rated">Top-rated ETFs</a><a href="/methodology">Grading methodology</a><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
 <div class="legal">© ${new Date().getFullYear()} EverythingETFs.com · Data updated ${UPD}. Prices and dividends are from public market data and may be delayed or inaccurate. Yields shown are trailing 12-month distributions divided by price. For educational purposes only. Nothing here is financial advice or a recommendation to buy or sell any security.</div></div></footer>
@@ -331,6 +334,7 @@ function heroArtSvg(k) {
     week: `<rect x="16" y="14" width="88" height="60" rx="10" fill="${w}" opacity=".96"/><rect x="16" y="14" width="88" height="16" rx="10" fill="${g}"/><path d="M36 8v12M84 8v12" stroke="${m}" stroke-width="4" stroke-linecap="round"/><g fill="#BFE8CF"><rect x="26" y="38" width="12" height="10" rx="2"/><rect x="43" y="38" width="12" height="10" rx="2"/><rect x="60" y="38" width="12" height="10" rx="2"/><rect x="26" y="54" width="12" height="10" rx="2"/><rect x="43" y="54" width="12" height="10" rx="2"/></g><rect x="77" y="38" width="12" height="10" rx="2" fill="${y}"/><path d="M62 62l6-6 5 4 10-10" fill="none" stroke="${g}" stroke-width="3" stroke-linecap="round"/>`,
     tools: `<rect x="30" y="6" width="60" height="72" rx="10" fill="${w}" opacity=".96"/><rect x="38" y="14" width="44" height="18" rx="4" fill="#0E1D16"/><text x="78" y="28" text-anchor="end" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="12" fill="${m}">$1,055</text><g fill="#BFE8CF"><rect x="38" y="38" width="11" height="9" rx="2"/><rect x="54" y="38" width="11" height="9" rx="2"/><rect x="70" y="38" width="12" height="9" rx="2"/><rect x="38" y="52" width="11" height="9" rx="2"/><rect x="54" y="52" width="11" height="9" rx="2"/><rect x="38" y="66" width="27" height="7" rx="2"/></g><rect x="70" y="52" width="12" height="21" rx="2" fill="${g}"/>`,
     book: `<rect x="18" y="12" width="84" height="60" rx="9" fill="${w}" opacity=".96"/><text x="34" y="52" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="34" fill="${g}">A</text><text x="62" y="52" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="24" fill="#0E1D16">z</text><path d="M30 62h60" stroke="#BFE8CF" stroke-width="4" stroke-linecap="round"/><circle cx="96" cy="16" r="9" fill="${y}"/>`,
+    delisted: `<rect x="14" y="10" width="92" height="64" rx="10" fill="${w}" opacity=".96"/><path d="M24 58 40 44 52 50 66 32 78 40" fill="none" stroke="#BFE8CF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M78 40 96 62" fill="none" stroke="#D9381E" stroke-width="4" stroke-linecap="round"/><g transform="rotate(-12 60 40)"><rect x="22" y="27" width="76" height="24" rx="5" fill="none" stroke="#D9381E" stroke-width="3.5"/><text x="60" y="45" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="15" letter-spacing="1.5" fill="#D9381E">DELISTED</text></g>`,
     other: `<circle cx="60" cy="42" r="30" fill="none" stroke="${m}" stroke-width="3" stroke-dasharray="6 5"/><path d="M60 22v20l14 10" fill="none" stroke="${g}" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="42" r="6" fill="${y}"/>`,
   };
   const body = A[k]; if (!body) return TG(k);
@@ -346,6 +350,7 @@ function heroKey(c, o) {
   if (c.startsWith('/guides/')) return 'learn';
   if ((m = c.match(/^\/upcoming-etfs\/type\/(.+)/))) return UPK_ART[m[1]] || 'upcoming';
   if (c.startsWith('/upcoming-etfs')) return 'upcoming';
+  if (c.startsWith('/delisted-etfs')) return 'delisted';
   if (c === '/compare' || c.startsWith('/vs/')) return 'compare';
   if (c === '/value') return 'value'; if (c.startsWith('/value/')) return null;
   if (c.startsWith('/top-rated') || c === '/methodology') return 'grade';
@@ -1164,6 +1169,150 @@ write('best/index.html', page({ title: `Best ETFs by Theme: ${THEME_PAGES.length
 }
 
 
+/* ---------------- Delisted ETFs: closures tracker (/delisted-etfs) ---------------- */
+{
+  let DLJ = { funds: [] }; try { DLJ = JSON.parse(fs.readFileSync('content/delisted.json', 'utf8')); } catch (e) { console.log('no delisted data', e.message); }
+  const dd = d => new Date(d + 'T12:00:00Z');
+  const fD = d => dd(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const fDL = d => dd(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const NOW = UPDATED.getTime(), DAY = 86400000, WIN = 180;
+  // Issuer: match the fund name against issuers we already cover, then a short list of multi-word names, then the first word.
+  const KNOWN = ISS_LIST.map(([n]) => n).sort((a, b) => b.length - a.length);
+  const MULTI = ['Leverage Shares', 'Tuttle Capital', 'Polen Capital', 'Goldman Sachs', 'State Street', 'Janus Henderson', 'Guinness Atkinson', 'Sophus Capital', 'Global X', 'Point Bridge', 'Regents Park', 'First Trust', 'Franklin Templeton', 'American Century', 'Alpha Architect', 'T. Rowe Price', 'Morgan Stanley', 'Neuberger Berman', 'Capital Group', 'REX Shares', 'Sound Equity', 'Stoneport Advisors', 'Columbia', 'BrandywineGLOBAL'];
+  const FIXI = { Brandywineglobal: 'Franklin Templeton', BrandywineGLOBAL: 'Franklin Templeton', 'T-REX': 'T-REX (REX Shares)', REX: 'REX Shares', 'REX-Osprey': 'REX-Osprey', ETRACS: 'UBS ETRACS', DB: 'Deutsche Bank', Sound: 'Sound Income Strategies', 'Sound Equity': 'Sound Income Strategies', Calvert: 'Calvert (Morgan Stanley)', Putnam: 'Putnam (Franklin Templeton)', USCF: 'USCF', Themes: 'Themes ETFs', Teucrium: 'Teucrium', WEBs: 'WEBs', Franklin: 'Franklin Templeton', Guru: 'GuruFocus', Opportunistic: 'Opportunistic Trader', Residential: 'Armada ETF Advisors', Intelligent: 'Tidal', Laddered: 'Other issuers', Polen: 'Polen Capital' };
+  const issOf = f => {
+    const n = f.n.replace(/^(Tidal Trust I |BlackRock ETF Trust |Siren ETF Trust |WEBs ETF Trust |CoinShares ETF Trust |Principal Exchange-Traded Funds |Trust for Professional Managers |The )/i, '');
+    const low = n.toLowerCase();
+    const k = KNOWN.find(x => x.length > 2 && (low.startsWith(x.toLowerCase() + ' ') || low.startsWith(x.toLowerCase() + '-')));
+    if (k) return k;
+    const m = MULTI.find(x => low.startsWith(x.toLowerCase()));
+    const g = m || n.split(/\s+/)[0];
+    return FIXI[g] || g;
+  };
+  const KINDS = [
+    ['etn', 'ETNs', /\bETNs?\b|exchange traded notes/i, 'Exchange-traded notes that were redeemed or matured.'],
+    ['target-maturity', 'Target-maturity bond funds', /ibonds|my20\d\d|bulletshares|term (tips|muni|treasury|corporate)|20\d\d term/i, 'Bond funds built to end on a set date. Closing was always the plan.'],
+    ['leveraged-and-inverse', 'Leveraged and inverse', /\b[1-4](\.\d+)?x\b|leveraged|inverse|\bshort\b|\bultra\b|daily target|capped accelerated/i, 'Funds that aim for a multiple (or the opposite) of a stock or index each day.'],
+    ['option-income', 'Option income', /option income|covered call|yieldboost|yieldmax|income blast|growth & income|incomemax|0dte|daily income|collar|premium income|buywrite/i, 'Covered call and other option-selling income funds.'],
+    ['crypto', 'Crypto', /bitcoin|ether\b|ethereum|doge|bnb|solana|\bsol\b|crypto|altcoin|blockchain|digital asset|bitbonds|staking/i, 'Funds tied to Bitcoin, Ether and other digital assets.'],
+    ['bonds', 'Bonds and credit', /bond|treasur|fixed income|municipal|\bmuni\b|t-bill|tips|credit|high yield|ultra[- ]short|duration|aggregate|multisector/i, 'Bond, credit and cash-like funds.'],
+    ['esg', 'ESG and values-based', /esg|sustainab|diversity|women|better future|flourish|america first|vice/i, 'ESG, sustainable and values-based funds.'],
+  ];
+  const kindOf = n => /ultra[- ]short|short[- ]duration|short[- ]term/i.test(n) ? 'bonds' : (KINDS.find(k => k[2].test(n)) || ['stocks-and-themes'])[0];
+  const KNAME = Object.fromEntries(KINDS.map(k => [k[0], k[1]])); KNAME['stocks-and-themes'] = 'Stock and thematic';
+  const KDESC = Object.fromEntries(KINDS.map(k => [k[0], k[3]])); KDESC['stocks-and-themes'] = 'Stock funds: themes, sectors, active strategies and everything else.';
+  const KCOL = { 'leveraged-and-inverse': '#D9381E', 'option-income': '#B7791F', crypto: '#7C3AED', bonds: '#2563EB', esg: '#13804A', etn: '#56625B', 'target-maturity': '#0E7490', 'stocks-and-themes': '#0F1A14' };
+  const lifeTxt = y => y == null ? '—' : y < 1 ? Math.max(1, Math.round(y * 12)) + ' mo' : y.toFixed(1) + ' yrs';
+  const seen = new Set();
+  const DL = (DLJ.funds || []).filter(f => f && f.t && f.n && /^\d{4}-\d\d-\d\d$/.test(f.d || '') && !seen.has(f.t) && seen.add(f.t)).map(f => {
+    const iss = issOf(f), k = kindOf(f.n);
+    const yrs = f.listed ? (dd(f.d) - dd(f.listed)) / (365.25 * DAY) : null;
+    return { ...f, iss, k, yrs: yrs != null && yrs > 0 ? yrs : null, dl: fD(f.d), ago: Math.floor((NOW - dd(f.d)) / DAY), sl: f.t.toLowerCase() };
+  }).filter(f => f.ago >= -1).sort((a, b) => b.d.localeCompare(a.d) || a.t.localeCompare(b.t));
+  globalThis.DL_ALL = DL;
+  const REC = DL.filter(f => f.ago <= WIN), OLD = DL.filter(f => f.ago > WIN), L30 = REC.filter(f => f.ago <= 30);
+  if (DL.length) {
+    const CHK = DLJ.checked ? fDL(DLJ.checked) : UPD;
+    const issLink = n => issSlug[n] ? `<a href="/issuer/${issSlug[n]}">${esc(n)}</a>` : esc(n);
+    const chip = k => `<span class="dlk" style="--kc:${KCOL[k]}">${KNAME[k]}</span>`;
+    const row = f => `<tr><td><div class="tk"><span class="lg dlg">${f.t}</span><div><b><a href="/delisted-etfs/${f.sl}">${f.t}</a></b><small>${esc(f.n)}</small></div></div></td><td class="hm" style="text-align:left;color:#56625B;font-size:13px">${esc(f.iss)}</td><td class="hm">${chip(f.k)}</td><td>${f.dl}</td><td class="hm">${lifeTxt(f.yrs)}</td></tr>`;
+    const THD = '<thead><tr><th style="text-align:left">ETF</th><th class="hm" style="text-align:left">Issuer</th><th class="hm">Type</th><th>Closed</th><th class="hm">Lived</th></tr></thead>';
+    const byMonth = a => { const m = new Map(); for (const f of a) { const k = f.d.slice(0, 7); if (!m.has(k)) m.set(k, []); m.get(k).push(f); } return [...m]; };
+    const monthName = k => dd(k + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const tables = a => byMonth(a).map(([k, rows]) => `<div class="dlm"><h3>${monthName(k)}</h3><span>${rows.length} closed</span></div><div class="tbw"><table class="t dlt">${THD}<tbody>${rows.map(row).join('')}</tbody></table></div>`).join('');
+    const count = (a, fn) => { const m = {}; for (const f of a) { const k = fn(f); m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((x, y) => y[1] - x[1]); };
+    const bars = (rows, link) => { const mx = Math.max(...rows.map(r => r[1]), 1); return `<div class="ubars dlb">${rows.map(([k, v]) => `<div><span>${link ? link(k) : esc(k)}</span><i><b style="width:${(v / mx * 100).toFixed(1)}%"></b></i><em>${v}</em></div>`).join('')}</div>`; };
+    const topIss = count(REC, f => f.iss), topKind = count(REC, f => f.k);
+    const withLife = REC.filter(f => f.yrs != null);
+    const shortest = [...withLife].sort((a, b) => a.yrs - b.yrs).slice(0, 6), longest = [...withLife].sort((a, b) => b.yrs - a.yrs).slice(0, 6);
+    const under1 = withLife.filter(f => f.yrs < 1).length, medLife = withLife.length ? [...withLife].sort((a, b) => a.yrs - b.yrs)[Math.floor(withLife.length / 2)].yrs : null;
+    const mini = f => `<a class="dlr" href="/delisted-etfs/${f.sl}"><span class="lg dlg">${f.t}</span><div><b>${f.t}</b><small>${esc(f.n)}</small></div><em>${lifeTxt(f.yrs)}</em></a>`;
+    const months = byMonth(REC).map(([k, r]) => [dd(k + '-15').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }), r.length]).reverse();
+    const mmx = Math.max(...months.map(m => m[1]), 1);
+    const monthChart = `<div class="dlc">${months.map(([m, v]) => `<div><em>${v}</em><i style="height:${Math.max(6, v / mmx * 100).toFixed(0)}%"></i><span>${m}</span></div>`).join('')}</div>`;
+    const PER = 60, pages = Math.max(1, Math.ceil(REC.length / PER));
+    const pager = pg => pages < 2 ? '' : `<nav class="dlpg" aria-label="Pages">${pg > 1 ? `<a href="/delisted-etfs${pg > 2 ? '/page/' + (pg - 1) : ''}">← Newer</a>` : '<span></span>'}<b>Page ${pg} of ${pages}</b>${pg < pages ? `<a href="/delisted-etfs/page/${pg + 1}">Older closures →</a>` : '<span></span>'}</nav>`;
+    const kinds = topKind.map(([k]) => k);
+    const pills = on => `<div class="pills dlp"><a href="/delisted-etfs"${on === 'all' ? ' class="on"' : ''}>All (${REC.length})</a>${topKind.map(([k, v]) => `<a href="/delisted-etfs/type/${k}"${on === k ? ' class="on"' : ''}>${KNAME[k]} (${v})</a>`).join('')}</div>`;
+    fs.writeFileSync(OUT + '/data/delisted.json', JSON.stringify(DL.map(f => [f.t, f.n, f.iss, f.dl, KNAME[f.k], f.ago <= WIN ? 1 : 0])));
+    const SEARCH = `<div class="dls"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="dlq" type="search" placeholder="Search a delisted ticker or fund name…" aria-label="Search delisted ETFs" autocomplete="off"></div><div id="dlres" hidden></div>
+<script>(function(){var q=document.getElementById('dlq'),r=document.getElementById('dlres'),D=null;function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function go(){var v=q.value.trim().toLowerCase();if(!v){r.hidden=true;r.innerHTML='';return}var a=D.filter(function(f){return f[0].toLowerCase().indexOf(v)===0||(f[1]+' '+f[2]).toLowerCase().indexOf(v)>-1}).sort(function(x,y){return (y[0].toLowerCase()===v)-(x[0].toLowerCase()===v)}).slice(0,25);r.hidden=false;
+r.innerHTML=a.length?a.map(function(f){return'<a class="dlr" href="/delisted-etfs/'+f[0].toLowerCase()+'"><span class="lg dlg">'+esc(f[0])+'</span><div><b>'+esc(f[0])+'</b><small>'+esc(f[1])+'</small></div><em>'+esc(f[3])+'</em></a>'}).join(''):'<p class="fine" style="margin:8px 2px">No delisted ETF matches that. If it still trades, try the search bar at the top of the page.</p>'}
+q.addEventListener('input',function(){if(D)return go();fetch('/data/delisted.json').then(function(x){return x.json()}).then(function(d){D=d;go()})})})();</script>`;
+    const FAQ = [
+      ['What does it mean when an ETF is delisted?', 'The fund stops trading on its exchange. In most cases the fund company has decided to close it: the ETF sells what it owns and pays every remaining shareholder cash for their shares at the fund’s net asset value. You do not lose your money because a fund closes.'],
+      ['What happens to my money if my ETF is delisted?', 'If you still hold shares after the last trading day, the fund liquidates and your broker credits you cash, usually within about a week. The amount is your share of what the fund was worth, not zero. You can also sell on the exchange any time before the last trading day.'],
+      ['Why do ETFs get delisted?', 'Almost always because they stayed too small to pay for themselves. Funds that do not gather enough assets cost the issuer more to run than they bring in. Others close because the idea went out of favor, or they were built to end on a set date, like target-maturity bond funds.'],
+      ['Do I owe taxes when an ETF closes?', 'In a regular taxable account, yes, a liquidation is treated like a sale. You have a gain or a loss based on what you paid. In an IRA or 401(k) there is no tax at that moment. This is general information, not tax advice.'],
+      ['How often is this list updated?', `We check for new closures every week and add them here. The list shows every closure from the last ${WIN} days, newest first, and older ones move to the archive.`],
+    ];
+    const faqHTML = `<div class="card faq" style="margin-top:22px"><h3>Delisted ETFs FAQ</h3>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`;
+    const EXPL = `<h2>What actually happens when an ETF is delisted</h2><div class="uflow"><div><b>1</b><h4>The announcement</h4><p>The fund company says it will close the ETF, usually a few weeks ahead, and names the last day of trading.</p></div><div><b>2</b><h4>Last day of trading</h4><p>You can sell like normal until that day. After it, the ticker is gone from the exchange. That is the delisting.</p></div><div><b>3</b><h4>Liquidation</h4><p>The fund sells everything it owns and turns it into cash, minus any closing costs.</p></div><div><b>4</b><h4>You get paid</h4><p>Anyone still holding shares gets cash for them at the fund’s final value, typically within about a week.</p></div></div>`;
+    const lead = `In the last ${WIN} days, <b>${REC.length} ETFs and ETNs</b> closed and stopped trading on U.S. exchanges${L30.length ? `, including <b>${L30.length} in the last 30 days</b>` : ''}. ${topIss[0] ? `${esc(topIss[0][0])} closed the most (${topIss[0][1]}).` : ''} ${under1 ? `${under1} of them did not make it to their first birthday.` : ''}`;
+    const ld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+      { '@context': 'https://schema.org', '@type': 'ItemList', name: `ETFs delisted in the last ${WIN} days`, numberOfItems: REC.length, itemListElement: REC.slice(0, 60).map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/delisted-etfs/${f.sl}`, name: `${f.t}: ${f.n}` })) }]);
+    const SIDE3 = `<div class="ugrid3"><div class="card"><h3>Who closed the most</h3><p class="fine" style="margin:2px 0 10px">Issuers, last ${WIN} days</p>${bars(topIss.slice(0, 8), issLink)}</div><div class="card"><h3>What kind of funds</h3><p class="fine" style="margin:2px 0 10px">Last ${WIN} days</p>${bars(topKind.map(([k, v]) => [k, v]), k => `<a href="/delisted-etfs/type/${k}">${KNAME[k]}</a>`)}</div><div class="card"><h3>Closures by month</h3><p class="fine" style="margin:2px 0 10px">Funds that stopped trading</p>${monthChart}</div></div>`;
+    const LIFE = withLife.length ? `<div class="ugrid3 dl2"><div class="card"><h3>Shortest-lived</h3><p class="fine" style="margin:2px 0 10px">Launch to last day, last ${WIN} days</p><div class="dlrs">${shortest.map(mini).join('')}</div></div><div class="card"><h3>Longest-running to close</h3><p class="fine" style="margin:2px 0 10px">Even old funds get shut down</p><div class="dlrs">${longest.map(mini).join('')}</div></div></div>` : '';
+    const heroStats = `<div class="hst"><div><b>${REC.length}</b><span>closed in the last ${WIN} days</span></div><div><b>${L30.length}</b><span>closed in the last 30 days</span></div>${under1 ? `<div><b>${under1}</b><span>lasted under a year</span></div>` : ''}${medLife != null ? `<div><b>${lifeTxt(medLife)}</b><span>typical life of a closed fund</span></div>` : ''}</div>`;
+    const listPage = pg => { const sl = REC.slice((pg - 1) * PER, pg * PER); return `<div class="card" id="all">${SEARCH}${pills('all')}<div id="dll">${tables(sl)}</div>${pager(pg)}</div>`; };
+    write('delisted-etfs/index.html', page({ img: '/assets/delisted-card.jpg', ld, title: `Delisted ETFs: ${REC.length} Funds That Shut Down in the Last ${WIN} Days`, desc: `Every ETF delisted in the last ${WIN} days: ${REC.length} funds, with the ticker, closing date, issuer and how long each one lasted. Updated weekly.`, canon: '/delisted-etfs' },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › Delisted ETFs</div><span class="lbadge dlbd">Updated ${CHK}</span><h1>Delisted ETFs</h1><p>Every ETF that closed and stopped trading in the last ${WIN} days, newest first. Ticker, closing date, issuer and how long each fund lasted.</p>${heroStats}</div></div>
+<div class="w">${DISC}<p class="dllead" style="margin-top:20px">${lead}</p>
+<div class="sec" style="margin-top:22px">${listPage(1)}</div>
+${SIDE3}${LIFE}
+<div class="sec" style="margin-top:34px"><div class="sh" style="text-align:left">${EXPL}</div></div>
+${faqHTML}
+${OLD.length ? `<p style="margin-top:18px"><a class="k" href="/delisted-etfs/archive">Older closures: ${OLD.length} more funds delisted earlier →</a></p>` : ''}
+${nlInline('Get new ETF launches and closures in your inbox', 'One short weekly email with the funds that launched and the ones that shut down. Free, unsubscribe anytime.')}
+<p class="fine">Closing dates come from public ETF closure lists and issuer announcements, and are checked by hand before a fund is added. A fund that only changed its ticker is not listed. Spot something off? <a href="/ask" style="color:#13804A;font-weight:700">Tell us</a>.</p></div>`));
+    for (let pg = 2; pg <= pages; pg++) { const sl = REC.slice((pg - 1) * PER, pg * PER);
+      write(`delisted-etfs/page/${pg}/index.html`, page({ img: '/assets/delisted-card.jpg', title: `Delisted ETFs: Page ${pg} (${fD(sl[sl.length - 1].d)} to ${fD(sl[0].d)}) | EverythingETFs`, desc: `ETFs delisted between ${fD(sl[sl.length - 1].d)} and ${fD(sl[0].d)}, with tickers, closing dates and issuers. Page ${pg} of ${pages}.`, canon: `/delisted-etfs/page/${pg}` },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/delisted-etfs">Delisted ETFs</a> › Page ${pg}</div><span class="lbadge dlbd">Updated ${CHK}</span><h1>Delisted ETFs: page ${pg}</h1><p>Funds that closed between ${fD(sl[sl.length - 1].d)} and ${fD(sl[0].d)}.</p></div></div>
+<div class="w">${DISC}<div class="sec" style="margin-top:22px">${listPage(pg)}</div><p style="margin-top:14px"><a class="k" href="/delisted-etfs">← Back to the newest closures</a></p></div>`)); }
+    for (const k of kinds) { const a = REC.filter(f => f.k === k); if (!a.length) continue;
+      write(`delisted-etfs/type/${k}/index.html`, page({ img: '/assets/delisted-card.jpg', art: k === 'leveraged-and-inverse' ? 'lev' : k === 'option-income' ? 'options' : k === 'crypto' ? 'crypto' : (k === 'bonds' || k === 'target-maturity') ? 'bonds' : 'delisted', title: `Delisted ${KNAME[k]} ETFs: ${a.length} Closed in the Last ${WIN} Days`, desc: `${a.length} ${KNAME[k].toLowerCase()} funds delisted in the last ${WIN} days, with tickers, closing dates, issuers and how long each lasted.`, canon: `/delisted-etfs/type/${k}` },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/delisted-etfs">Delisted ETFs</a> › ${KNAME[k]}</div><span class="lbadge dlbd">Updated ${CHK}</span><h1>Delisted ${KNAME[k].toLowerCase()} ${k === 'etn' ? '' : 'ETFs'}</h1><p>${a.length} closed in the last ${WIN} days. ${KDESC[k]}</p></div></div>
+<div class="w">${DISC}<div class="sec" style="margin-top:22px"><div class="card">${pills(k)}${tables(a)}</div></div><p style="margin-top:14px"><a class="k" href="/delisted-etfs">← All delisted ETFs</a></p>${faqHTML}</div>`)); }
+    if (OLD.length) write('delisted-etfs/archive/index.html', page({ img: '/assets/delisted-card.jpg', title: `Delisted ETFs Archive: ${OLD.length} Earlier Closures`, desc: `${OLD.length} ETFs delisted more than ${WIN} days ago, from ${fD(OLD[OLD.length - 1].d)} to ${fD(OLD[0].d)}, with tickers, closing dates and issuers.`, canon: '/delisted-etfs/archive' },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/delisted-etfs">Delisted ETFs</a> › Archive</div><h1>Delisted ETFs archive</h1><p>${OLD.length} funds that closed more than ${WIN} days ago, from ${fD(OLD[OLD.length - 1].d)} to ${fD(OLD[0].d)}.</p></div></div>
+<div class="w">${DISC}<div class="sec" style="margin-top:22px"><div class="card">${tables(OLD)}</div></div><p style="margin-top:14px"><a class="k" href="/delisted-etfs">← Closures from the last ${WIN} days</a></p></div>`));
+    // one page per delisted fund
+    const liveBy = {}; for (const e of ALL) (liveBy[e.i] = liveBy[e.i] || []).push(e);
+    const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const f of DL) {
+      const same = DL.filter(x => x.t !== f.t && x.iss === f.iss && Math.abs(dd(x.d) - dd(f.d)) <= 10 * DAY).slice(0, 12);
+      const live = (liveBy[f.iss] || []).slice().sort((a, b) => (b.aum || 0) - (a.aum || 0)).slice(0, 6);
+      const reuse = ALL.find(e => e.s === f.t && norm(e.name).slice(0, 14) !== norm(f.n).slice(0, 14) && f.ago > 20);
+      const what = f.k === 'target-maturity' ? `${esc(f.n)} was a target-maturity bond fund. It was built to end on a set date, so closing was always the plan: the bonds matured and shareholders were paid out in cash.`
+        : f.k === 'etn' ? `${esc(f.n)} was an exchange-traded note (ETN), which is a debt note from a bank and not a fund that owns assets. It stopped trading and holders were paid the note’s value in cash.`
+        : `${esc(f.n)} stopped trading and was closed by ${esc(f.iss)}. When an ETF closes, it sells what it owns and pays remaining shareholders cash for their shares at the fund’s final net asset value.`;
+      const faq = [
+        [`Is ${f.t} delisted?`, `Yes. ${f.n} (${f.t}) closed on ${fDL(f.d)} and no longer trades on a U.S. exchange.`],
+        [`When was ${f.t} delisted?`, `The closure date for ${f.t} was ${fDL(f.d)}${f.lt && f.lt !== f.d ? `, and it last showed a trade on ${fDL(f.lt)}` : ''}.`],
+        [`What happened to my ${f.t} shares?`, f.k === 'etn' ? `Holders of the note were paid its value in cash through their broker. Check your account activity around ${fDL(f.d)} for the payment.` : `If you still held ${f.t} after its last trading day, the fund liquidated and your broker credited you cash for your shares at the final net asset value. Check your account activity in the days after ${fDL(f.d)}.`],
+        ...(f.yrs != null ? [[`How long did ${f.t} trade?`, `${f.t} was first listed on ${fDL(f.listed)} and closed on ${fDL(f.d)}, a run of about ${lifeTxt(f.yrs).replace(' mo', ' months').replace(' yrs', ' years')}.`]] : []),
+        [`Do I owe taxes because ${f.t} closed?`, 'In a regular taxable account, a liquidation is treated like a sale, so you have a gain or loss based on what you paid. In an IRA or 401(k) there is no tax at that moment. This is general information, not tax advice.'],
+      ];
+      const fld = JSON.stringify([{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: 'Delisted ETFs', item: SITE + '/delisted-etfs' }, { '@type': 'ListItem', position: 3, name: f.t, item: `${SITE}/delisted-etfs/${f.sl}` }] }]);
+      write(`delisted-etfs/${f.sl}/index.html`, page({ img: '/assets/delisted-card.jpg', ld: fld, title: `${f.t} Delisted: ${f.n} Closed ${f.dl}`.slice(0, 110), desc: `${f.n} (${f.t}) was delisted on ${fDL(f.d)} and no longer trades. See the closing date, issuer${f.yrs != null ? ', how long it lasted' : ''} and what happened to shareholders.`, canon: `/delisted-etfs/${f.sl}` },
+`<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/delisted-etfs">Delisted ETFs</a> › ${f.t}</div><span class="lbadge dlbd dlst">Delisted ${f.dl}</span><h1>${f.t}: ${esc(f.n)}</h1><p>This fund has closed and no longer trades on a U.S. exchange.</p></div></div>
+<div class="w">${DISC}
+<div class="dlf" style="margin-top:22px"><div><small>Status</small><b style="color:#D9381E">Delisted</b></div><div><small>Closed</small><b>${f.dl}</b></div>${f.lt && f.lt !== f.d ? `<div><small>Last traded</small><b>${fD(f.lt)}</b></div>` : ''}<div><small>Issuer</small><b>${issLink(f.iss)}</b></div><div><small>Type</small><b><a href="/delisted-etfs/type/${f.k}">${KNAME[f.k]}</a></b></div>${f.listed ? `<div><small>First listed</small><b>${fD(f.listed)}</b></div>` : ''}${f.yrs != null ? `<div><small>Lived</small><b>${lifeTxt(f.yrs)}</b></div>` : ''}</div>
+${reuse ? `<div class="card" style="margin-top:18px"><h3>Looking for the fund that trades as ${f.t} now?</h3><p style="color:#56625B">The ticker ${f.t} is now used by a different fund: <a href="/etf/${f.sl}" style="color:#13804A;font-weight:700">${esc(reuse.name)} →</a></p></div>` : ''}
+<div class="card" style="margin-top:18px"><h3>What happened to ${f.t}</h3><p style="color:#3B4640;line-height:1.7">${what}</p><p style="color:#3B4640;line-height:1.7;margin-top:10px">${f.yrs != null ? `${f.t} was first listed on ${fDL(f.listed)} and closed on ${fDL(f.d)}, so it traded for about ${lifeTxt(f.yrs).replace(' mo', ' months').replace(' yrs', ' years')}. ` : ''}${f.k === 'target-maturity' || f.k === 'etn' ? '' : 'Most ETFs that close do so because they never grew large enough to cover their own costs.'}</p></div>
+<div class="card" style="margin-top:18px"><h3>If you owned ${f.t}</h3><ul class="dlu"><li><b>Your money did not vanish.</b> Shares still held after the last trading day were paid out in cash at the final value.</li><li><b>Look for the cash in your account.</b> It usually shows up as a liquidation or cash-in-lieu entry within about a week of the closing date.</li><li><b>Taxes:</b> in a taxable account the payout counts as a sale, with a gain or a loss. In an IRA or 401(k) it does not trigger tax by itself.</li><li><b>Reinvesting?</b> Compare what is still trading in our <a href="/advanced-screener" style="color:#13804A;font-weight:700">screener</a> or <a href="/top-rated" style="color:#13804A;font-weight:700">top-rated ETFs</a>.</li></ul></div>
+${live.length ? `<div class="card" style="margin-top:18px"><h3>${esc(f.iss)} ETFs that still trade</h3><div class="tbw"><table class="t">${TH}<tbody>${live.map(rowHTML).join('')}</tbody></table></div>${issSlug[f.iss] ? `<p style="margin-top:12px"><a class="k" href="/issuer/${issSlug[f.iss]}">All ${esc(f.iss)} ETFs →</a></p>` : ''}</div>` : ''}
+${same.length ? `<div class="card" style="margin-top:18px"><h3>Closed around the same time by ${esc(f.iss)}</h3><div class="dlrs">${same.map(x => `<a class="dlr" href="/delisted-etfs/${x.sl}"><span class="lg dlg">${x.t}</span><div><b>${x.t}</b><small>${esc(x.n)}</small></div><em>${x.dl}</em></a>`).join('')}</div></div>` : ''}
+<div class="card faq" style="margin-top:18px"><h3>${f.t} FAQ</h3>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+<p class="fine">Closing date from public ETF closure lists (${(f.src || []).map(esc).join(', ') || 'public sources'}), checked ${CHK}. Always confirm details with the issuer or your broker.</p>
+<p style="margin-top:14px"><a class="k" href="/delisted-etfs">← All delisted ETFs</a></p></div>`));
+    }
+    globalThis.DL_PAGES = ['/delisted-etfs', ...Array.from({ length: pages - 1 }, (_, i) => `/delisted-etfs/page/${i + 2}`), ...kinds.map(k => '/delisted-etfs/type/' + k), ...(OLD.length ? ['/delisted-etfs/archive'] : []), ...DL.map(f => '/delisted-etfs/' + f.sl)];
+    console.log('delisted', DL.length, 'last', WIN, 'days', REC.length);
+  }
+}
+
 /* ---------------- Upcoming ETFs: SEC filings tracker (/upcoming-etfs) ---------------- */
 {
   const FIL = U.filings || { series: {}, s1: {} };
@@ -1928,7 +2077,8 @@ for (const [name, blurb] of G_SECTIONS) {
   for (const g of GUIDES) { idx.push({ y: 'Guide', t: g.title, u: '/guides/' + g.slug, d: g.desc, a: (g.html.match(/<p class="lead">([\s\S]*?)<\/p>/) || [])[1]?.replace(/<[^>]+>/g, '') || g.desc, k: (g.section || '') + ' ' + (g.tag || ''), w: 1.2 }); for (const [q, a] of (g.faq || [])) idx.push({ y: 'Answer', t: q, u: '/guides/' + g.slug, d: a, a, w: 1.3 }); }
   for (const x of GLOSS) idx.push({ y: 'Term', t: x.t, u: gl(x), d: x.d, a: x.d, w: 1.1 });
   for (const t of TOOLS2) idx.push({ y: 'Tool', t: t[2], u: '/tools/' + t[0], d: t[3], a: t[3], k: 'calculator tool', w: 1.15 });
-  [['Advanced ETF screener', '/advanced-screener', 'Filter every ETF by 55+ metrics.'], ['ETF value tool', '/value', 'Is an ETF cheap, fair or expensive today?'], ['Upcoming ETFs', '/upcoming-etfs', 'Every new ETF filed with the SEC.'], ['This week in ETFs', '/this-week', 'Grade changes, dividend raises and cuts, new launches.'], ['Top-rated ETFs', '/top-rated', 'Every ETF graded A+ to F.'], ['ETF issuers directory', '/issuers', 'Every fund family and its funds.'], ['Compare ETFs', '/compare', 'Up to four funds side by side.'], ['How we grade ETFs', '/methodology', 'The EverythingETFs Grade methodology.']].forEach(([t, u, d]) => idx.push({ y: 'Page', t, u, d, a: d, w: 1 }));
+  [['Advanced ETF screener', '/advanced-screener', 'Filter every ETF by 55+ metrics.'], ['ETF value tool', '/value', 'Is an ETF cheap, fair or expensive today?'], ['Upcoming ETFs', '/upcoming-etfs', 'Every new ETF filed with the SEC.'], ['Delisted ETFs', '/delisted-etfs', 'Every ETF that closed and stopped trading in the last 180 days.'], ['This week in ETFs', '/this-week', 'Grade changes, dividend raises and cuts, new launches.'], ['Top-rated ETFs', '/top-rated', 'Every ETF graded A+ to F.'], ['ETF issuers directory', '/issuers', 'Every fund family and its funds.'], ['Compare ETFs', '/compare', 'Up to four funds side by side.'], ['How we grade ETFs', '/methodology', 'The EverythingETFs Grade methodology.']].forEach(([t, u, d]) => idx.push({ y: 'Page', t, u, d, a: d, w: 1 }));
+  for (const f of (globalThis.DL_ALL || [])) idx.push({ y: 'Delisted', s: f.t, t: `${f.t}: ${f.n} (delisted)`, u: '/delisted-etfs/' + f.t.toLowerCase(), d: `Closed ${f.dl}. No longer trades.`, a: `${f.n} (${f.t}) closed on ${f.dl} and no longer trades on a U.S. exchange.`, k: 'delisted closed liquidated ' + f.iss, w: 0.8 });
   for (const th of THEME_PAGES) idx.push({ y: 'List', t: `Best ${th.name}`, u: '/best/' + th.slug, d: th.intro, a: th.intro, k: th.name, w: 1.1 });
   for (const p of POSTS) idx.push({ y: 'Blog', t: p.title, u: '/blog/' + p.slug, d: p.desc || '', a: p.desc || '', w: 0.9 });
   for (const e of ALL.filter(e => (e.aum || 0) >= 2e8 || e.pop).sort((a, b) => (b.aum || 0) - (a.aum || 0)).slice(0, 900)) idx.push({ y: 'ETF', s: e.s, t: `${e.s}: ${e.name}`, u: '/etf/' + e.s.toLowerCase(), d: `${CAT_NAME[e.c]}. ${e.y ? `Yield ${e.y.toFixed(2)}%. ` : ''}${e.g ? `Grade ${e.g}. ` : ''}${e.er != null ? `Fee ${(+e.er).toFixed(2)}%.` : ''}`, a: `${esc(e.name)} is ${/^[AEIOU]/.test(CAT_NAME[e.c]) ? 'an' : 'a'} ${CAT_NAME[e.c].toLowerCase()} ETF${e.y ? ` yielding ${e.y.toFixed(2)}%` : ''}${e.g ? `, graded ${e.g} by EverythingETFs` : ''}.`, w: 1 });
@@ -1982,7 +2132,7 @@ write('404.html', page({ title: 'Page not found | EverythingETFs', desc: 'Page n
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 write('CNAME', 'everythingetfs.com\n');
 const today = new Date().toISOString().slice(0, 10);
-const urls = ['/', ...(globalThis.NET_PAGES || []), '/etfs', '/this-week', ...[...VS.keys()].map(k => '/vs/' + k), '/advanced-screener', '/upcoming-etfs', ...(globalThis.UP_PAGES || []), '/best', ...THEME_PAGES.map(t => '/best/' + t.slug), '/value', '/value/how-it-works', ...VALUED.map(e => '/value/' + e.s.toLowerCase()), '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', ...G_SECTIONS.filter(([n]) => GUIDES.some(g => g.section === n)).map(([n]) => '/guides/topic/' + slug(n)), '/blog', '/rankings', ...(globalThis.TRC_PAGES || []), ...['a', 'b', 'c', 'd', 'f'].flatMap(k => Array.from({ length: (globalThis.GR_PAGES || {})[k] || 0 }, (_, i) => `/top-rated/grade/${k}${i ? '/page/' + (i + 1) : ''}`)), '/watchlist', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...LISTS.flatMap(L => Array.from({ length: Math.max(0, L.pages - 1) }, (_, k) => `/blog/${L.slug}/page/${k + 2}`)), ...Array.from({ length: Math.max(0, (globalThis.UPL_PAGES || 1) - 1) }, (_, k) => `/upcoming-etfs/page/${k + 2}`), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), '/tools', ...TOOLS2.map(t => '/tools/' + t[0]), '/glossary', ...GLOSS.map(x => '/glossary/' + x.s), '/ask', ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
+const urls = ['/', ...(globalThis.NET_PAGES || []), '/etfs', '/this-week', ...[...VS.keys()].map(k => '/vs/' + k), '/advanced-screener', '/upcoming-etfs', ...(globalThis.UP_PAGES || []), ...(globalThis.DL_PAGES || []), '/best', ...THEME_PAGES.map(t => '/best/' + t.slug), '/value', '/value/how-it-works', ...VALUED.map(e => '/value/' + e.s.toLowerCase()), '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', ...G_SECTIONS.filter(([n]) => GUIDES.some(g => g.section === n)).map(([n]) => '/guides/topic/' + slug(n)), '/blog', '/rankings', ...(globalThis.TRC_PAGES || []), ...['a', 'b', 'c', 'd', 'f'].flatMap(k => Array.from({ length: (globalThis.GR_PAGES || {})[k] || 0 }, (_, i) => `/top-rated/grade/${k}${i ? '/page/' + (i + 1) : ''}`)), '/watchlist', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...LISTS.flatMap(L => Array.from({ length: Math.max(0, L.pages - 1) }, (_, k) => `/blog/${L.slug}/page/${k + 2}`)), ...Array.from({ length: Math.max(0, (globalThis.UPL_PAGES || 1) - 1) }, (_, k) => `/upcoming-etfs/page/${k + 2}`), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), '/tools', ...TOOLS2.map(t => '/tools/' + t[0]), '/glossary', ...GLOSS.map(x => '/glossary/' + x.s), '/ask', ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 fs.mkdirSync(OUT + '/assets', { recursive: true });
 fs.cpSync('assets', OUT + '/assets', { recursive: true });
