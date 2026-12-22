@@ -311,7 +311,7 @@ function foot() {
 <div><h5>Categories</h5>${topCats}</div><div><h5>Issuers</h5>${topIss}</div>
 <div><h5>Company</h5><a href="/top-rated">Top-rated ETFs</a><a href="/methodology">Grading methodology</a><a href="/guides">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
 <div class="legal">© ${new Date().getFullYear()} EverythingETFs.com · Data updated ${UPD}. Prices and dividends are from public market data and may be delayed or inaccurate. Yields shown are trailing 12-month distributions divided by price. For educational purposes only. Nothing here is financial advice or a recommendation to buy or sell any security.</div></div></footer>
-<script src="/assets/nav.js?v=${UPDATED.getTime()}" defer></script><script src="/assets/globe.js" defer></script><script src="/assets/app.js?v=${UPDATED.getTime()}" defer></script><script src="/assets/tools.js?v=${UPDATED.getTime()}" defer></script></body></html>`;
+<script src="/assets/nav.js?v=${UPDATED.getTime()}" defer></script><script src="/assets/globe.js?v=${UPDATED.getTime()}" defer></script><script src="/assets/app.js?v=${UPDATED.getTime()}" defer></script><script src="/assets/tools.js?v=${UPDATED.getTime()}" defer></script></body></html>`;
 }
 function heroArtSvg(k) {
   const g = '#20B26B', m = '#7FDDA6', y = '#FFD54A', w = '#fff';
