@@ -1080,3 +1080,19 @@ ul.trfn{margin-top:14px!important;font-size:13.5px;color:#56625B}
 /* globe: armed state on touch screens */
 .gw.armed .ghint{background:#0F1A14;color:#fff}
 .gw.armed canvas{filter:drop-shadow(0 0 18px rgba(32,178,107,.45))}
+
+/* fund page: quick links bar + full dividend history */
+.qk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.qk a{display:block;background:#fff;border:1px solid #E3EAE5;border-radius:14px;padding:11px 13px;min-width:0;transition:border-color .15s,transform .15s}
+.qk a:hover{border-color:#20B26B;transform:translateY(-2px)}
+.qk small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#56625B;line-height:1.25;min-height:2.5em}
+.qk b{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.qk span{display:block;font-size:12px;color:#8A948E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qk span::after{content:' ›';color:#13804A;font-weight:800}
+.fmain [id]{scroll-margin-top:calc(var(--tbh,64px) + 14px)}
+.dvsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 6px}.dvsum div{background:#F4FAF6;border-radius:12px;padding:10px 12px}.dvsum small{display:block;font-size:11.5px;color:#56625B}.dvsum b{font-size:19px;font-variant-numeric:tabular-nums}
+.dvbtn{margin-top:12px;cursor:pointer;font:inherit;font-weight:700;font-size:13.5px}
+@media(max-width:900px){.qk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px 14px;padding:2px 16px}.qk::-webkit-scrollbar{display:none}.qk a{flex:0 0 44%;scroll-snap-align:start}.qk a:hover{transform:none}}
+@media(max-width:560px){.dvsum{grid-template-columns:minmax(0,1fr)}.dvsum div{display:flex;justify-content:space-between;align-items:baseline}}
+@media(max-width:900px){.qk small{min-height:0}}
+@media(max-width:700px){.fbtn .k{display:none}}
