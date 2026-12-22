@@ -1076,3 +1076,7 @@ ul.trfn{margin-top:14px!important;font-size:13.5px;color:#56625B}
 .vgauge.vg2 small{position:relative;display:block;margin-top:10px;color:#9FB3A7;font-size:12px;line-height:1.4}
 @media(max-width:860px){.vgauge.vg2{max-width:340px}}
 @media(prefers-reduced-motion:reduce){.vg2 .pr,.vg2 .kn,.vg2 .halo{animation:none}}
+
+/* globe: armed state on touch screens */
+.gw.armed .ghint{background:#0F1A14;color:#fff}
+.gw.armed canvas{filter:drop-shadow(0 0 18px rgba(32,178,107,.45))}

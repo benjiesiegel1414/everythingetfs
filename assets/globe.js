@@ -108,10 +108,27 @@ function Globe(canvas, opt) {
     return bd < Math.max(18, R * 0.09) ? best : null;
   }
   const pos = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  canvas.style.cursor = 'grab'; canvas.style.touchAction = 'none';
+  canvas.style.cursor = 'grab';
+  // Touch screens: the page scrolls normally over the globe until it is tapped. A tap "arms" it,
+  // then dragging spins it and tapping a ticker opens that fund. It lets go again after a few
+  // idle seconds, on a tap elsewhere, or when it scrolls out of view.
+  const touchUI = !!(window.matchMedia && matchMedia('(hover: none)').matches);
+  const wrap = canvas.parentElement, hint = wrap && wrap.querySelector('.ghint'), hintHTML = hint ? hint.innerHTML : '';
+  let armed = !touchUI, idleT = 0, tap = null;
+  function setArmed(v) {
+    armed = v; canvas.style.touchAction = v ? 'none' : 'pan-y';
+    if (!touchUI) return;
+    if (wrap) wrap.classList.toggle('armed', v);
+    if (hint) hint.innerHTML = v ? hintHTML : 'Tap the globe to spin it';
+    clearTimeout(idleT); if (v) idleT = setTimeout(() => { if (!drag) setArmed(false); else setArmed(true); }, 7000);
+  }
+  setArmed(armed);
+  if (touchUI) document.addEventListener('pointerdown', e => { if (armed && e.target !== canvas) setArmed(false); });
   canvas.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
   canvas.addEventListener('pointerdown', e => {
     const [x, y] = pos(e); if (Math.hypot(x - cx, y - cy) > R * 1.08) return;
+    if (!armed) { tap = { x, y }; return; }
+    if (touchUI) clearTimeout(idleT);
     drag = { x, y, t: performance.now() }; moved = 0; vRot = vTilt = 0;
     canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing';
   });
@@ -130,11 +147,13 @@ function Globe(canvas, opt) {
     }
   });
   const end = e => {
+    if (!armed) { if (tap) { const [x, y] = pos(e); if (Math.hypot(x - tap.x, y - tap.y) < 10) setArmed(true); tap = null; } return; }
     if (!drag) return;
     const [x, y] = pos(e); drag = null; canvas.style.cursor = 'grab';
+    if (touchUI) setArmed(true);
     if (moved < 6) { const h = pick(x, y); if (h) location.href = '/etf/' + h[3].t.toLowerCase(); }
   };
-  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', () => { drag = null; tap = null; });
   canvas.addEventListener('pointerleave', () => { mouse = null; if (!drag) hover = null; });
 
   function loop() {
@@ -148,6 +167,6 @@ function Globe(canvas, opt) {
     }
     raf = requestAnimationFrame(loop);
   }
-  if ('IntersectionObserver' in window) new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(canvas);
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { visible = e[0].isIntersecting; if (!visible && touchUI && armed) setArmed(false); }).observe(canvas);
   if (reduce) { draw(); canvas.addEventListener('pointermove', () => requestAnimationFrame(draw)); } else loop();
 }
