@@ -896,9 +896,28 @@ function holdCard(e) {
 <p class="fine">The top ${top.length} make up <b>${sum.toFixed(1)}%</b> of the fund${sum > 55 ? ', so it is fairly concentrated' : sum < 20 ? ', so it is broadly spread out' : ''}.${h.st != null ? ` Stocks ${h.st}%${h.bd ? `, bonds ${h.bd}%` : ''}.` : ''}${h.pe ? ` Holdings trade at about ${h.pe.toFixed(1)}x earnings${h.pb ? ` and ${h.pb.toFixed(1)}x book value` : ''}.` : ''}</p>
 ${sec.length ? `<h4 style="margin:18px 0 8px">Sector mix</h4><div class="secm">${sec.map(([k, v]) => `<div><span>${SEC_NAME[k] || k}</span><span class="hb"><i style="width:${Math.min(100, v).toFixed(1)}%"></i></span><b>${v.toFixed(1)}%</b></div>`).join('')}</div>` : ''}</div>`;
 }
+function quickBar(e, cn, sim) {
+  const T = e.s, dh = divHistory(e, 400), mx = e.mx && e.mx.y >= 1 ? e.mx : null, it = [];
+  const add = (href, lab, val, sub, c) => it.push(`<a href="${href}"><small>${lab}</small><b class="${c || ''}">${val}</b><span>${sub}</span></a>`);
+  if (dh.length) add('#dividends', 'Dividend history', '$' + dh[0].a.toFixed(4).replace(/0{1,2}$/, ''), `${dh.length} payments on record`);
+  if (e.y) add(dh.length ? '#div-years' : '#returns', e.ylab === 'Distribution rate' ? 'Distribution rate' : 'Dividend yield', e.y.toFixed(2) + '%', e.f ? 'Pays ' + e.f.toLowerCase() : 'By year');
+  if (e.r1 != null) add('#returns', '1-year price return', pct(e.r1), 'Price only', cls(e.r1));
+  if (e.tr1 != null) add('#returns', '1-year total return', pct(e.tr1), 'With dividends', cls(e.tr1));
+  if (mx && mx.cum != null) add('#returns', 'Total return since launch', pct(mx.cum, mx.cum >= 100 ? 0 : 1), `${pct(mx.ann)} a year`, cls(mx.cum));
+  if (mx && mx.pcum != null) add('#returns', 'Price since launch', pct(mx.pcum, Math.abs(mx.pcum) >= 100 ? 0 : 1), `Over ${mx.y.toFixed(1)} years`, cls(mx.pcum));
+  if (e.g) add('#grade', 'Our grade', e.g, 'See why');
+  if (e.vg) add('#value', 'Value check', e.vg.label.replace(/^Looks /, '').replace(/^./, c => c.toUpperCase()), `Score ${e.vg.score.toFixed(0)} of 100`);
+  if (e.hold && e.hold.top && e.hold.top.length) add('#holdings', 'Holdings', 'Top ' + Math.min(10, e.hold.top.length), 'What it owns');
+  add(`/compare?t=${T}${sim[0] ? ',' + sim[0].s : ''}`, 'Compare', 'vs. ' + (sim[0] ? sim[0].s : 'peers'), 'Side by side');
+  return it.length > 2 ? `<nav class="qk" aria-label="Jump to ${T} data">${it.join('')}</nav>` : '';
+}
 function divCard(e) {
-  const dh = divHistory(e, 12); if (!dh.length) return '';
-  return `<div class="card" style="margin-top:22px" id="dividends"><div class="sh2"><h3>Recent dividend history</h3><span style="color:#8A948E;font-size:12.5px">Last ${dh.length} payments</span></div><div class="tbw"><table class="t"><thead><tr><th style="text-align:left">Ex-date</th><th>Amount</th><th>Change</th><th class="hm">Yield at price</th></tr></thead><tbody>${dh.map(d => `<tr><td style="text-align:left">${dshort(d.t)}</td><td><b>$${d.a.toFixed(4).replace(/0{1,2}$/, '')}</b></td><td class="${cls(d.ch)}">${d.ch == null ? '—' : pct(d.ch)}</td><td class="hm">${e.price && e.npay ? (d.a * e.npay / e.price * 100).toFixed(2) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="fine">“Yield at price” annualizes each payment at today's price and payout schedule. Distributions may include return of capital.</p></div>`;
+  const dh = divHistory(e, 400); if (!dh.length) return '';
+  const tot = dh.reduce((a, d) => a + d.a, 0), first = dh[dh.length - 1];
+  const row = d => `<tr><td style="text-align:left">${dshort(d.t)}</td><td><b>$${d.a.toFixed(4).replace(/0{1,2}$/, '')}</b></td><td class="${cls(d.ch)}">${d.ch == null ? '—' : pct(d.ch)}</td><td class="hm">${e.price && e.npay ? (d.a * e.npay / e.price * 100).toFixed(2) + '%' : '—'}</td></tr>`;
+  const head = '<thead><tr><th style="text-align:left">Ex-date</th><th>Amount</th><th>Change</th><th class="hm">Yield at price</th></tr></thead>';
+  const more = dh.slice(12);
+  return `<div class="card" style="margin-top:22px" id="dividends"><div class="sh2"><h3>Dividend history</h3><span style="color:#8A948E;font-size:12.5px">${dh.length} payment${dh.length === 1 ? '' : 's'} since ${dshort(first.t)}</span></div><div class="dvsum"><div><small>Latest payment</small><b>$${dh[0].a.toFixed(4).replace(/0{1,2}$/, '')}</b></div><div><small>Paid in the last 12 months</small><b>${e.ttm ? money(e.ttm) : '—'}</b></div><div><small>Paid per share, all ${dh.length} on record</small><b>${money(tot)}</b></div></div><div class="tbw"><table class="t">${head}<tbody>${dh.slice(0, 12).map(row).join('')}</tbody>${more.length ? `<tbody class="dvmore" hidden>${more.map(row).join('')}</tbody>` : ''}</table></div>${more.length ? `<button type="button" class="b2 dvbtn" onclick="var m=this.parentNode.querySelector('.dvmore');m.hidden=!m.hidden;this.textContent=m.hidden?'Show all ${dh.length} payments':'Show fewer'">Show all ${dh.length} payments</button>` : ''}<p class="fine">“Yield at price” annualizes each payment at today's price and payout schedule. Distributions may include return of capital. Our records go back up to five years.</p></div>`;
 }
 function vgChip(vg) { const c = vg.score >= 56 ? 'vgd' : vg.score >= 45 ? 'vgf' : 'vge'; return `<span class="vgc ${c}">${vg.label}</span>`; }
 function valueMini(e) {
@@ -989,6 +1008,7 @@ for (const e of ALL) {
 <div class="fpx"><b>${money(e.price)}</b><span class="${cls(e.chg)}">${pct(e.chg, 2)} today</span>${e.r1 != null ? ` · <span class="${cls(e.r1)}">${pct(e.r1)} 1Y</span>` : ''}<div class="fbtn"><button class="b2 star" data-star="${T}" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span>Watch</span></button><a class="b2" href="/compare?t=${T}${sim[0] ? ',' + sim[0].s : ''}">Compare</a><a class="k" href="/category/${e.c}">More ${cn.toLowerCase()} ETFs</a></div></div></div>
 <div class="pills"><a href="/category/${e.c}">${cn}</a>${issSlug[e.i] ? `<a href="/issuer/${issSlug[e.i]}">Issuer: ${esc(e.i)}</a>` : `<span>Issuer: ${esc(e.i)}</span>`}${e.f ? `<span>Pays ${e.f.toLowerCase()}</span>` : ''}<span>${e.exch}</span>${since ? `<span>Since ${since}</span>` : ''}</div></div></div>
 <div class="w"><div class="fmain"><div>
+${quickBar(e, cn, sim)}
 <div class="card"><div class="ch"><div><h3>Price</h3><div id="fchg" style="font-size:13px;color:#56625B"></div></div><div class="tfs">${e.w && e.w.length > 52 ? '<button data-n="26">6M</button><button data-n="52" class="on">1Y</button><button data-n="156">3Y</button><button data-n="0">5Y</button>' : '<button data-n="0" class="on">Since launch</button>'}</div></div>
 <div id="fchart" data-w='${JSON.stringify(e.w || [])}' data-t='${JSON.stringify(e.wt || [])}' style="margin-top:12px">${spark(e.w ? e.w.slice(-52) : null, 800, 280, '#13804A', 'rgba(32,178,107,.10)')}</div>
 <div class="kp"><div><small>${e.ylab}</small><b>${e.y ? e.y.toFixed(2) + '%' : '—'}</b>${e.ylab === 'Distribution rate' && e.yttm ? `<small style="display:block;font-size:11px;color:#8A948E">${e.yttm.toFixed(2)}% over the last 12 months</small>` : ''}${e.spec ? `<small style="display:block;font-size:11px;color:#8A948E">Excludes $${e.spec.toFixed(2)} special payout (${e.yAll.toFixed(2)}% with it)</small>` : ''}</div><div><small>1-year price return</small><b class="${cls(e.r1)}">${pct(e.r1)}</b></div><div><small>3-year (per year)</small><b class="${cls(e.r3)}">${pct(e.r3)}</b></div><div><small>5-year (per year)</small><b class="${cls(e.r5)}">${pct(e.r5)}</b></div></div></div>
@@ -999,7 +1019,7 @@ ${returnsCard(e)}
 ${valueMini(e)}
 ${holdCard(e)}
 ${takeCard(e)}
-${dy.length ? `<div class="card" style="margin-top:22px"><h3>Dividends per share, by year</h3><div style="color:#56625B;font-size:13.5px">Total distributions paid each calendar year.${growing ? ' Payouts have grown every year shown.' : ''}</div><div class="bars">${dy.map(([y, v]) => `<div><b>$${v.toFixed(2)}</b><i style="height:${Math.max(4, v / mx * 100).toFixed(1)}%"></i><small>${y}</small></div>`).join('')}</div></div>` : ''}
+${dy.length ? `<div class="card" style="margin-top:22px" id="div-years"><h3>Dividends per share, by year</h3><div style="color:#56625B;font-size:13.5px">Total distributions paid each calendar year.${growing ? ' Payouts have grown every year shown.' : ''}</div><div class="bars">${dy.map(([y, v]) => `<div><b>$${v.toFixed(2)}</b><i style="height:${Math.max(4, v / mx * 100).toFixed(1)}%"></i><small>${y}</small></div>`).join('')}</div></div>` : ''}
 ${divCard(e)}
 <div class="card" style="margin-top:22px"><h3>About ${T}</h3><div class="prose"><p>${about}</p></div></div>
 ${sim.length ? `<div class="card" style="margin-top:22px"><h3>Similar ${cn} ETFs</h3><div class="sim">${sim.map(x => `<a href="/etf/${x.s.toLowerCase()}"><b>${x.s}</b><small>${esc(x.name)}</small>${spark(x.w ? x.w.slice(-52) : null, 200, 36, (x.r1 || 0) >= 0 ? '#13804A' : '#D9381E')}<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:6px"><span>${x.y ? 'Yield ' + x.y.toFixed(2) + '%' : 'No dividend'}</span><span class="${cls(x.r1)}">${pct(x.r1)}</span></div></a>`).join('')}</div></div>` : ''}
