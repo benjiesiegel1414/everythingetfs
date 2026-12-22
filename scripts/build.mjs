@@ -640,6 +640,8 @@ fs.mkdirSync(OUT + '/data', { recursive: true });
 const MIN = ALL.map(e => ({ s: e.s, n: e.name, i: e.i, c: e.c, cn: CAT_NAME[e.c], p: e.price ? +e.price.toFixed(2) : null, chg: e.chg != null ? +e.chg.toFixed(2) : null, r1: e.r1 != null ? +e.r1.toFixed(1) : null, r3: e.r3 != null ? +e.r3.toFixed(1) : null, r5: e.r5 != null ? +e.r5.toFixed(1) : null, y: e.y ? +e.y.toFixed(2) : null, f: e.f, g: e.g, ft: e.ft, sc: e.sc ?? undefined, ic: ISS_COLOR[e.i] ? icol(e.i) : undefined, a: e.aum ? Math.round(e.aum / 1e5) / 10 : undefined, er: e.er ?? undefined, pop: e.pop || undefined, sp: e.w ? e.w.slice(-52).filter((_, i) => i % 2 === 0) : [] }));
 fs.writeFileSync(OUT + '/data/etfs.json', JSON.stringify({ updated: U.updated, etfs: MIN }));
 fs.writeFileSync(OUT + '/data/search.json', JSON.stringify(MIN.map(e => e.pop ? [e.s, e.n, e.pop] : [e.s, e.n])));
+// small market snapshot used by the EveryStockTool.com header strip
+fs.writeFileSync(OUT + '/data/tape.json', JSON.stringify({ updated: U.updated, q: ['SPY', 'QQQ', 'DIA', 'IWM', 'TLT', 'GLD', 'IBIT'].map(s => BY[s] && BY[s].price ? [s, BY[s].price, BY[s].chg || 0] : null).filter(Boolean) }));
 
 /* ---------------- home ---------------- */
 {
