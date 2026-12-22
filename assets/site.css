@@ -656,7 +656,9 @@ nav.top{display:none!important}
 .mnp .sbn{margin-top:4px}.mnp .si{font-size:15.5px;padding:11px 10px}.mnp .ss a{font-size:14.5px;padding:8px 10px}
 
 /* ================= Homepage v3 (Dec 9) ================= */
-.hero.hh{padding-bottom:8px}
+.hero.hh{padding-bottom:8px;overflow:visible;z-index:6}
+.hbg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+@media(max-width:700px){.hbg{display:none}}
 .hgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:10px;max-width:1180px;margin:0 auto;padding:18px 28px 6px;position:relative;z-index:3}
 .hc2{text-align:left}
 .hc2 .note{justify-content:flex-start;margin:0 0 14px}
