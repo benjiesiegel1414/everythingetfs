@@ -23,6 +23,7 @@ try {
   console.log('analytics days', GA_DATA.days.length);
 } catch (e) { console.log('analytics sheet not loaded:', e.message); }
 const UPDATED = new Date(U.updated);
+const BUILD_ID = Date.now().toString(36);   // new on every build, so style changes always reach returning visitors
 const UPD = UPDATED.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
 let GRADES = {};
 try { GRADES = JSON.parse(fs.readFileSync('data/grades.json', 'utf8')); } catch (e) {}
@@ -202,7 +203,7 @@ function head({ title, desc, canon, extra = '', ld = '', img = '/assets/og.jpg' 
 <meta property="og:type" content="website"><meta property="og:site_name" content="EverythingETFs"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${canon}"><meta property="og:image" content="${SITE}${img}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#E9F7EF">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=${UPDATED.getTime()}">
+<link rel="stylesheet" href="/assets/site.css?v=${BUILD_ID}">
 ${GA ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA}');</script>` : ''}
 ${ld ? `<script type="application/ld+json">${ld}</script>` : ''}${extra}</head><body>`;
 }
