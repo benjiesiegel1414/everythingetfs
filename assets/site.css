@@ -1096,3 +1096,8 @@ ul.trfn{margin-top:14px!important;font-size:13.5px;color:#56625B}
 @media(max-width:560px){.dvsum{grid-template-columns:minmax(0,1fr)}.dvsum div{display:flex;justify-content:space-between;align-items:baseline}}
 @media(max-width:900px){.qk small{min-height:0}}
 @media(max-width:700px){.fbtn .k{display:none}}
+/* gold Go PRO button in the top bar, left of the watchlist star */
+.tbar .tpro{flex-shrink:0;display:inline-flex;align-items:center;height:42px;padding:0 15px;border-radius:14px;background:linear-gradient(135deg,#FFD700,#FFA500);border:2px solid #FF8C00;color:#12423A;font-weight:800;font-size:14px;line-height:1;white-space:nowrap;text-decoration:none;box-shadow:0 3px 10px rgba(255,180,0,.28);transition:transform .15s,box-shadow .15s}
+.tbar .tpro .ts{display:none}
+.tbar .tpro:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(255,180,0,.4)}
+@media(max-width:700px){.tbar .tpro{height:40px;padding:0 10px;font-size:13px;border-radius:12px}.tbar .tpro .tl{display:none}.tbar .tpro .ts{display:inline}}
