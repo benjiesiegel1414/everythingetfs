@@ -1122,3 +1122,5 @@ ul.trfn{margin-top:14px!important;font-size:13.5px;color:#56625B}
 .nlin button:hover,.nlc button:hover,.sub2 button:hover{background:#0F6A3D;transform:translateY(-1px)}
 .nlin .ok,.nlc .ok,.sub2 .ok{color:#13804A;font-weight:700}
 @media(max-width:700px){.nlin form,.sub2 form{flex-wrap:wrap;width:100%}.nlin input,.sub2 input{flex:1 1 100%;width:100%}.nlin button,.sub2 button{flex:1 1 100%}}
+
+.sbad.sbtop{margin:6px 0 2px;padding:8px 14px;font-size:13.5px;border-radius:10px}
