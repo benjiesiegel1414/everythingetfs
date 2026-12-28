@@ -1102,6 +1102,24 @@ ${peers.length ? `<div class="card" style="margin-top:22px"><h3>How similar ${cn
 <div class="card prose" style="margin-top:22px"><h2>How the Value Gauge works</h2><p>We look at ${T} from several angles (its total return trend line, its yield against its own history, what its holdings cost, the market underneath it and a few price-range signals) and blend them into one 0 to 100 score. Higher means cheaper than usual. A low price is not automatically a bargain, so use this as one input, not a signal to buy or sell.</p><p><a class="b2" href="/value/how-it-works">Read the full method →</a></p></div>
 <div class="card faq" style="margin-top:22px"><h3>${T} valuation FAQ</h3>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div>`));
   }
+  // Value data as JSON (same numbers as the /value pages). Read by the Value Tool inside the TopDividendETFsPRO terminal.
+  try {
+    const r2 = x => x == null || !isFinite(x) ? null : +x.toFixed(2);
+    const vidx = {};
+    for (const e of VALUED) {
+      const v = e.vg, u = v.und ? BY[v.und] : null, n = v.fair.length;
+      const pr = (e.w || []).slice(-n).map((x, i) => i === n - 1 && e.price ? e.price : x);
+      vidx[e.s] = [r2(v.score), r2(e.price), r2(v.fv), r2(v.up), r2(v.dev)];
+      write(`vd/${e.s.toLowerCase()}.json`, JSON.stringify({
+        s: e.s, name: e.name, cat: CAT_NAME[e.c] || '', upd: UPD, price: r2(e.price), y: r2(e.y),
+        v: { score: r2(v.score), label: v.label, fv: r2(v.fv), up: r2(v.up), dev: r2(v.dev), rate: r2(v.rate), lo: r2(v.lo), hi: r2(v.hi), ma: r2(v.ma), dma: r2(v.dma), lo52: r2(v.lo52), hi52: r2(v.hi52), yAvg: r2(v.yAvg), rsi: r2(v.rsi), pe: r2(v.pe), catPE: r2(CAT_PE[e.c]), sd: +v.sd.toFixed(4),
+          comps: v.comps.slice().sort((a, b) => b.weight - a.weight).map(c => ({ label: c.label, score: r2(c.score), weight: c.weight, detail: c.detail })), est: v.est.map(([k, x]) => [k, r2(x)]),
+          und: u && u.vg ? { s: u.s, score: r2(u.vg.score), label: u.vg.label, dev: r2(u.vg.dev), rate: r2(u.vg.rate) } : null, optInc: e.c === 'option-income' },
+        ch: pr.length === n ? { t: v.fair.map(x => x[0]), p: pr.map(r2), f: v.fair.map(x => x[1]) } : null }));
+    }
+    write('vd/index.json', JSON.stringify({ upd: UPD, f: vidx }));
+    console.log('value json', Object.keys(vidx).length);
+  } catch (err) { console.log('value json failed:', err.message); }
   write('value/how-it-works/index.html', page({ art: 'value', title: 'How the ETF Value Gauge Works: Our Fair Value Method | EverythingETFs', desc: 'How EverythingETFs estimates fair value for every ETF: total return trend line, yield vs. history, holdings P/E, the underlying market and price-range signals, blended into one 0 to 100 score.', canon: '/value/how-it-works' },
 `<div class="hero rank">${blobs('a')}${nav()}<div class="w ph"><div class="crumb"><a href="/">Home</a> › <a href="/value">ETF Value Tool</a> › How it works</div><span class="lbadge">Method</span><h1>How the Value Gauge works</h1><p>The signals behind every cheap, fair or expensive reading, and how much each one counts.</p></div></div>
 <div class="w" style="margin-top:26px"><div class="card prose">${VMETHOD.replace('<h2>How the Value Gauge works</h2>', '')}</div><p style="margin-top:16px"><a class="k" href="/value" style="display:inline-flex">Check any ETF →</a></p></div>`));
