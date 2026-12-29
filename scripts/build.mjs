@@ -8,6 +8,10 @@ const OGON = await ogInit(); let ogCount = 0;
 const ogImg = (rel, o) => { if (!OGON) return '/assets/og.jpg'; try { if (og({ ...o, out: path.join(OUT, rel) })) { ogCount++; return '/' + rel; } } catch (e) { console.log('og fail', rel, e.message); } return '/assets/og.jpg'; };
 
 const SITE = 'https://everythingetfs.com';
+// Pages are built as folder/index.html, so GitHub Pages serves them at the trailing-slash URL and 301s the no-slash form.
+// cu() gives canonical, og:url, sitemap and JSON-LD URLs that trailing slash so they never point at a redirect.
+const cu = u => (!u || u === '/' || u === '/404' || /[?#]/.test(u) || /\.[a-z0-9]+$/i.test(u) || u.endsWith('/')) ? u : u + '/';
+const ldSlash = s => String(s).replace(/"https:\/\/everythingetfs\.com(\/[^"?#]*)"/g, (m, p) => '"' + SITE + cu(p) + '"');
 const GA = process.env.GA_ID || '';
 const OUT = 'dist';
 const U = JSON.parse(fs.readFileSync('data/universe.json', 'utf8'));
@@ -199,13 +203,13 @@ const ICON = {
 const SVG_S = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 function head({ title, desc, canon, extra = '', ld = '', img = '/assets/og.jpg' }) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${canon}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="EverythingETFs"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${canon}"><meta property="og:image" content="${SITE}${img}"><meta name="twitter:card" content="summary_large_image">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${cu(canon)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="EverythingETFs"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${cu(canon)}"><meta property="og:image" content="${SITE}${img}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#E9F7EF">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=${BUILD_ID}">
 ${GA ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA}');</script>` : ''}
-${ld ? `<script type="application/ld+json">${ld}</script>` : ''}${extra}</head><body>`;
+${ld ? `<script type="application/ld+json">${ldSlash(ld)}</script>` : ''}${extra}</head><body>`;
 }
 const LEVELS = [
   ['beginner', 'Beginner', 'New to ETFs', 'Start with the basics, in plain English.', [
@@ -2202,7 +2206,7 @@ write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 write('CNAME', 'everythingetfs.com\n');
 const today = new Date().toISOString().slice(0, 10);
 const urls = ['/', ...(globalThis.NET_PAGES || []), '/etfs', '/this-week', ...[...VS.keys()].map(k => '/vs/' + k), '/advanced-screener', '/upcoming-etfs', ...(globalThis.UP_PAGES || []), ...(globalThis.DL_PAGES || []), '/best', ...THEME_PAGES.map(t => '/best/' + t.slug), '/value', '/value/how-it-works', ...VALUED.map(e => '/value/' + e.s.toLowerCase()), '/top-rated', '/methodology', '/categories', '/issuers', '/new-etfs', '/compare', '/guides', ...G_SECTIONS.filter(([n]) => GUIDES.some(g => g.section === n)).map(([n]) => '/guides/topic/' + slug(n)), '/blog', '/rankings', ...(globalThis.TRC_PAGES || []), ...['a', 'b', 'c', 'd', 'f'].flatMap(k => Array.from({ length: (globalThis.GR_PAGES || {})[k] || 0 }, (_, i) => `/top-rated/grade/${k}${i ? '/page/' + (i + 1) : ''}`)), '/watchlist', '/about', '/advertise', '/privacy', '/terms', ...POSTS.map(p => '/blog/' + p.slug), ...LISTS.flatMap(L => Array.from({ length: Math.max(0, L.pages - 1) }, (_, k) => `/blog/${L.slug}/page/${k + 2}`)), ...Array.from({ length: Math.max(0, (globalThis.UPL_PAGES || 1) - 1) }, (_, k) => `/upcoming-etfs/page/${k + 2}`), ...CAT_ORDER.map(c => '/category/' + c), ...ISS_LIST.map(([n]) => '/issuer/' + issSlug[n]), ...GUIDES.map(g => '/guides/' + g.slug), '/tools', ...TOOLS2.map(t => '/tools/' + t[0]), '/glossary', ...GLOSS.map(x => '/glossary/' + x.s), '/ask', ...ALL.map(e => '/etf/' + e.s.toLowerCase())];
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${cu(u)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 fs.mkdirSync(OUT + '/assets', { recursive: true });
 fs.cpSync('assets', OUT + '/assets', { recursive: true });
 console.log('share images', ogCount); console.log('built', fundCount, 'fund pages,', ISS_LIST.length, 'issuers,', N, 'etfs');
